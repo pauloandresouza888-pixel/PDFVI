@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TelaIA — Configurações Avançadas e Multi-IA</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-left">
+        <img src="../icons/icon128.png" alt="TelaIA" class="hero-logo" />
+        <div>
+          <h1>TelaIA — Central de Inteligência</h1>
+          <p>Configure os provedores de IA de ponta, modelos rápidos/fronteira e o painel de Consenso Multi-IA.</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button id="btnSaveAll" class="btn btn-primary">Salvar Tudo</button>
+      </div>
+    </header>
+
+    <div id="globalToast" class="toast hidden"></div>
+
+    <section class="grid-two">
+      <div class="panel">
+        <h2>Preferências Gerais</h2>
+        <div class="form-grid">
+          <label class="field">
+            <span>Provedor Principal</span>
+            <select id="optActiveProvider"></select>
+          </label>
+          <label class="field">
+            <span>Modo de Inteligência Padrão</span>
+            <select id="optIntelligenceMode">
+              <option value="instant">⚡ Na Hora (Baixa Latência)</option>
+              <option value="auto">🤖 Auto-Roteador (Equilíbrio Inteligente)</option>
+              <option value="smart">🧠 Mais Esperta (Raciocínio Fronteira Máximo)</option>
+              <option value="consensus">🏆 Consenso Multi-IA (Paralelo + Árbitro)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Modo de Leitura da Tela</span>
+            <select id="optCaptureMode">
+              <option value="hybrid">Híbrido (Imagem + Texto da Página)</option>
+              <option value="vision">Somente Visão (ideal para PDF/Vídeo)</option>
+              <option value="text">Somente Texto DOM (ultrarrápido)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Estilo das Respostas</span>
+            <select id="optAnswerStyle">
+              <option value="concise">Direto ao ponto (curta)</option>
+              <option value="balanced">Equilibrada (resposta direta + explicação)</option>
+              <option value="study">Modo Tutor (passo a passo + alternativas)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Idioma das Respostas</span>
+            <select id="optLanguage">
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="auto">Automático (mesmo idioma da pergunta)</option>
+              <option value="en">Inglês</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Intervalo do Modo Ao Vivo (segundos)</span>
+            <input id="optLiveInterval" type="number" min="2" max="30" value="3" />
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Atalhos de Teclado & Privacidade</h2>
+        <ul class="shortcuts-list">
+          <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> — Ler tela agora e responder</li>
+          <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> — Recortar área específica da tela</li>
+          <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> — Ligar/desligar Modo Ao Vivo</li>
+          <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> — Mostrar/ocultar HUD flutuante</li>
+        </ul>
+        <p class="muted">
+          Você pode personalizar os atalhos no Chrome em <code>chrome://extensions/shortcuts</code>.
+          Para ler PDFs locais (<code>file:///...</code>), ative <strong>"Permitir acesso aos URLs de arquivo"</strong>
+          nos detalhes da extensão.
+        </p>
+        <p class="muted">
+          <strong>Privacidade:</strong> suas chaves de API são armazenadas apenas localmente em
+          <code>chrome.storage.local</code> e enviadas diretamente para os provedores oficiais configurados por você.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <div>
+          <h2>Provedores e Melhores IAs (Chaves & Modelos)</h2>
+          <p class="muted">Configure quantos provedores desejar. Provedores com chave configurada ficam disponíveis para troca rápida e Consenso Multi-IA.</p>
+        </div>
+      </div>
+      <div id="providersGrid" class="providers-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <div>
+          <h2>🏆 Slots Personalizados do Modo Consenso</h2>
+          <p class="muted">
+            Por padrão, o Modo Consenso consulta automaticamente todos os provedores com chave configurada (até 3 IAs).
+            Se preferir (por exemplo, usando uma única chave do OpenRouter para rodar GPT-6 Astra + Claude Opus 5.5 + Gemini 4 Carbon juntos),
+            adicione os slots desejados abaixo:
+          </p>
+        </div>
+        <button id="btnAddConsensusSlot" class="btn btn-secondary">+ Adicionar Slot</button>
+      </div>
+      <div id="consensusSlotsList" class="slots-list"></div>
+    </section>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

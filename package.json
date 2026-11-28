@@ -1,0 +1,13 @@
+{
+  "name": "telaia-chrome-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Extensão Chrome TelaIA — lê a tela em tempo real, identifica perguntas e responde na hora com GPT-6, Claude 5.5 e Gemini 4.",
+  "scripts": {
+    "check": "node scripts/check-extension.mjs",
+    "test": "node --test tests/*.mjs",
+    "verify": "npm run check && npm test",
+    "package": "bash scripts/package-extension.sh"
+  }
+}

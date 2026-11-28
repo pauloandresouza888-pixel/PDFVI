@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TelaIA — Leitor Inteligente</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="../icons/icon32.png" alt="TelaIA" class="brand-icon" />
+        <div>
+          <div class="brand-name">TelaIA</div>
+          <div class="brand-sub" id="activeModelBadge">Pronto</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnToggleHud" class="icon-btn" title="Mostrar/ocultar HUD flutuante na página (Alt+Shift+H)">
+          HUD
+        </button>
+        <button id="btnViewHistory" class="icon-btn" title="Histórico de perguntas">
+          Histórico
+        </button>
+        <button id="btnViewSettings" class="icon-btn" title="Configurar IAs e chaves">
+          Config
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scanner View -->
+    <main id="viewScanner" class="view active">
+      <!-- Action Controls -->
+      <section class="action-deck">
+        <div class="primary-row">
+          <button id="btnScanNow" class="btn btn-primary" title="Atalho: Alt+Shift+Q">
+            <span class="btn-ico">⚡</span>
+            <span>Ler Tela Agora</span>
+          </button>
+          <button id="btnSnipNow" class="btn btn-secondary" title="Atalho: Alt+Shift+S">
+            <span class="btn-ico">✂️</span>
+            <span>Recortar</span>
+          </button>
+          <button id="btnStop" class="btn btn-danger hidden" title="Interromper análise">
+            ⏹ Parar
+          </button>
+        </div>
+
+        <div class="secondary-row">
+          <button id="btnLiveToggle" class="pill-toggle" title="Monitora mudanças na tela e responde novas perguntas automaticamente (Alt+Shift+L)">
+            <span class="live-dot"></span>
+            <span id="liveToggleLabel">Ao Vivo: OFF</span>
+          </button>
+          <button id="btnShareScreen" class="pill-toggle" title="Compartilhar outra janela, PDF externo, Zoom ou Meet">
+            <span>🖥️ Compartilhar Tela</span>
+          </button>
+          <button id="btnClearSession" class="pill-toggle subtle" title="Limpar resultado atual">
+            Limpar
+          </button>
+        </div>
+
+        <!-- Intelligence Mode Selector -->
+        <div class="mode-strip" role="group" aria-label="Modo de Inteligência">
+          <button class="mode-btn" data-mode="instant" title="Menor latência possível para respostas na hora">
+            ⚡ Na Hora
+          </button>
+          <button class="mode-btn active" data-mode="auto" title="Escolhe automaticamente entre modelo rápido e fronteira">
+            🤖 Auto
+          </button>
+          <button class="mode-btn" data-mode="smart" title="Usa o modelo fronteira mais inteligente com raciocínio profundo">
+            🧠 Mais Esperta
+          </button>
+          <button class="mode-btn" data-mode="consensus" title="Consulta múltiplas IAs top em paralelo e gera consenso">
+            🏆 Consenso
+          </button>
+        </div>
+
+        <div class="quick-select-row">
+          <label class="mini-field">
+            <span>IA Ativa</span>
+            <select id="quickProviderSelect">
+              <option value="openai">OpenAI (GPT-6)</option>
+              <option value="anthropic">Claude (5.5 / Fable)</option>
+              <option value="gemini">Google Gemini (4)</option>
+              <option value="openrouter">OpenRouter (Multi)</option>
+              <option value="custom">Personalizado</option>
+            </select>
+          </label>
+          <label class="mini-field">
+            <span>Leitura</span>
+            <select id="quickCaptureSelect">
+              <option value="hybrid">Visão + Texto</option>
+              <option value="vision">Só Visão (PDF/Vídeo)</option>
+              <option value="text">Só Texto (Rápido)</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- External Screen Share Preview (shown only when sharing desktop/window) -->
+      <section id="sharePreviewBox" class="share-box hidden">
+        <div class="share-head">
+          <span class="share-title">🖥️ Tela compartilhada ativa</span>
+          <div class="share-btns">
+            <button id="btnScanSharedFrame" class="mini-btn primary">⚡ Ler Frame</button>
+            <button id="btnStopShare" class="mini-btn danger">Encerrar</button>
+          </div>
+        </div>
+        <video id="shareVideo" autoplay muted playsinline></video>
+      </section>
+
+      <!-- Quick API Key Onboarding (shown if active provider has no key) -->
+      <section id="setupBanner" class="setup-banner hidden">
+        <div class="setup-title">🔑 Conecte sua IA para começar</div>
+        <p class="setup-desc">
+          Adicione uma chave de API do provedor escolhido (salva apenas localmente no seu Chrome).
+          Dica: com <strong>OpenRouter</strong> você acessa GPT-6 Astra, Claude Opus 5.5 e Gemini 4 com 1 única chave.
+        </p>
+        <div class="setup-form">
+          <select id="setupProviderSelect">
+            <option value="openai">OpenAI (GPT-6 Astra / 6.1)</option>
+            <option value="anthropic">Anthropic (Claude Opus 5.5 / Sonnet 5.5)</option>
+            <option value="gemini">Google Gemini (Gemini 4 Carbon / Neon)</option>
+            <option value="openrouter">OpenRouter (Todas em 1 chave)</option>
+            <option value="custom">Ollama / Compatível com OpenAI</option>
+          </select>
+          <input id="setupApiKeyInput" type="password" placeholder="Cole sua API Key aqui..." autocomplete="off" />
+          <div class="setup-actions">
+            <button id="btnSaveQuickKey" class="btn btn-primary">Salvar e Ativar</button>
+            <button id="btnOpenFullOptions" class="btn btn-secondary">Configuração Completa</button>
+          </div>
+          <div id="setupFeedback" class="setup-feedback"></div>
+        </div>
+      </section>
+
+      <!-- Live Status Bar -->
+      <div id="statusBar" class="status-bar hidden">
+        <span class="spinner" id="statusSpinner"></span>
+        <span id="statusText">Analisando tela…</span>
+      </div>
+
+      <!-- Error Alert -->
+      <div id="errorAlert" class="error-alert hidden"></div>
+
+      <!-- Consensus Parallel Progress -->
+      <section id="consensusBox" class="consensus-box hidden">
+        <div class="consensus-head">
+          <span>🏆 Painel Multi-IA em Paralelo</span>
+          <button id="btnToggleCandidates" class="link-btn">Ver respostas individuais</button>
+        </div>
+        <div id="consensusChips" class="consensus-chips"></div>
+        <div id="consensusDetails" class="consensus-details hidden"></div>
+      </section>
+
+      <!-- Captured Thumbnail Preview -->
+      <details id="thumbDetails" class="thumb-details hidden">
+        <summary>🖼️ Ver captura analisada <span id="thumbSourceLabel"></span></summary>
+        <img id="capturedThumbImg" alt="Captura da tela analisada" />
+      </details>
+
+      <!-- Results Feed -->
+      <section id="resultsContainer" class="results-container">
+        <div class="empty-state">
+          <div class="empty-hero">👁️✨</div>
+          <h3>Pronto para ler sua tela na hora</h3>
+          <p>
+            Abra qualquer site, PDF, Google Forms, slide ou reunião e clique em
+            <strong>⚡ Ler Tela Agora</strong> (ou aperte <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd>).
+          </p>
+          <div class="tips-grid">
+            <div class="tip-card">
+              <strong>✂️ Recortar Área</strong>
+              <span>Selecione exatamente a questão em PDFs ou provas longas.</span>
+            </div>
+            <div class="tip-card">
+              <strong>🔴 Modo Ao Vivo</strong>
+              <span>Detecta novas perguntas na tela automaticamente sem repetir.</span>
+            </div>
+            <div class="tip-card">
+              <strong>🏆 Modo Consenso</strong>
+              <span>Consulta GPT-6, Claude 5.5 e Gemini 4 juntos e valida a melhor resposta.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Follow-up Messages -->
+      <section id="followUpContainer" class="followup-container hidden"></section>
+    </main>
+
+    <!-- History View -->
+    <section id="viewHistory" class="view hidden">
+      <div class="subview-head">
+        <h2>Histórico da Sessão</h2>
+        <div class="subview-actions">
+          <button id="btnClearHistory" class="mini-btn danger">Limpar tudo</button>
+          <button class="mini-btn" data-back-scanner="1">Voltar</button>
+        </div>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <!-- Quick Settings View -->
+    <section id="viewSettings" class="view hidden">
+      <div class="subview-head">
+        <h2>Configurações Rápidas</h2>
+        <div class="subview-actions">
+          <button id="btnOpenOptionsTab" class="mini-btn">Página Completa ↗</button>
+          <button class="mini-btn" data-back-scanner="1">Voltar</button>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <label class="field">
+          <span>Provedor Principal</span>
+          <select id="cfgProvider"></select>
+        </label>
+        <label class="field">
+          <span>Chave de API (<a id="cfgKeyLink" href="#" target="_blank" rel="noopener noreferrer">Obter chave ↗</a>)</span>
+          <input id="cfgApiKey" type="password" placeholder="Cole sua chave..." autocomplete="off" />
+        </label>
+        <label class="field" id="cfgBaseUrlField">
+          <span>Base URL (Endpoint)</span>
+          <input id="cfgBaseUrl" type="url" placeholder="https://api.openai.com/v1" />
+        </label>
+        <div class="two-col">
+          <label class="field">
+            <span>Modelo Rápido (Na Hora)</span>
+            <select id="cfgFastModelSelect"></select>
+            <input id="cfgFastModelCustom" type="text" placeholder="Ou digite ID customizado..." />
+          </label>
+          <label class="field">
+            <span>Modelo Mais Esperto (Fronteira)</span>
+            <select id="cfgSmartModelSelect"></select>
+            <input id="cfgSmartModelCustom" type="text" placeholder="Ou digite ID customizado..." />
+          </label>
+        </div>
+
+        <div class="two-col">
+          <label class="field">
+            <span>Estilo da Resposta</span>
+            <select id="cfgAnswerStyle">
+              <option value="concise">Direto ao ponto (curta)</option>
+              <option value="balanced">Equilibrada (padrão)</option>
+              <option value="study">Modo Tutor (passo a passo)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Idioma das Respostas</span>
+            <select id="cfgResponseLanguage">
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="auto">Automático (igual à tela)</option>
+              <option value="en">Inglês</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Intervalo do Modo Ao Vivo: <strong id="cfgLiveIntervalLabel">3s</strong></span>
+          <input id="cfgLiveInterval" type="range" min="2" max="15" step="1" value="3" />
+        </label>
+
+        <div class="settings-btn-row">
+          <button id="btnTestConn" class="btn btn-secondary">Testar Conexão</button>
+          <button id="btnSaveQuickSettings" class="btn btn-primary">Salvar Configurações</button>
+        </div>
+        <div id="cfgFeedback" class="setup-feedback"></div>
+      </div>
+
+      <div class="settings-card">
+        <div class="card-title">🏆 Provedores para Consenso Multi-IA</div>
+        <p class="muted-note">
+          Configure chaves de 2 ou mais provedores (OpenAI, Claude, Gemini ou OpenRouter) na Página Completa
+          para ativar a validação paralela entre as melhores IAs no modo Consenso.
+        </p>
+        <button id="btnManageAllProviders" class="btn btn-secondary full-width">
+          Gerenciar Todas as Chaves e Modelos ↗
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Follow-up Bar -->
+    <footer class="followup-bar">
+      <form id="followUpForm" class="followup-form">
+        <input
+          id="followUpInput"
+          type="text"
+          placeholder="Pergunte algo extra sobre a tela..."
+          autocomplete="off"
+        />
+        <button id="btnSendFollowUp" type="submit" class="send-btn" title="Enviar pergunta">
+          ➤
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
