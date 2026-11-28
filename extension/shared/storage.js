@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   responseLanguage: 'pt-BR', // 'pt-BR' | 'auto' | 'en'
   liveIntervalSec: 3,
   showFloatingHud: false,
+  autoFallbackOn429: true,
   providers: {
     openai: {
       apiKey: '',
@@ -32,11 +33,29 @@ export const DEFAULT_SETTINGS = Object.freeze({
       smartModel: PROVIDERS.gemini.defaultSmartModel,
       baseUrl: PROVIDERS.gemini.baseUrl,
     },
+    groq: {
+      apiKey: '',
+      fastModel: PROVIDERS.groq.defaultFastModel,
+      smartModel: PROVIDERS.groq.defaultSmartModel,
+      baseUrl: PROVIDERS.groq.baseUrl,
+    },
+    github: {
+      apiKey: '',
+      fastModel: PROVIDERS.github.defaultFastModel,
+      smartModel: PROVIDERS.github.defaultSmartModel,
+      baseUrl: PROVIDERS.github.baseUrl,
+    },
     openrouter: {
       apiKey: '',
       fastModel: PROVIDERS.openrouter.defaultFastModel,
       smartModel: PROVIDERS.openrouter.defaultSmartModel,
       baseUrl: PROVIDERS.openrouter.baseUrl,
+    },
+    chrome_ai: {
+      apiKey: '',
+      fastModel: PROVIDERS.chrome_ai.defaultFastModel,
+      smartModel: PROVIDERS.chrome_ai.defaultSmartModel,
+      baseUrl: '',
     },
     custom: {
       apiKey: '',

@@ -6,13 +6,22 @@
 
 import { testProviderConnection } from '../shared/ai-client.js';
 import {
+  checkChromeAIAvailability,
+  runChromeBuiltInAI,
+} from '../shared/chrome-ai.js';
+import {
   computeVisualSignatureFromRGBA,
   hasSignificantVisualChange,
 } from '../shared/dedupe.js';
 import {
+  buildScreenUserPrompt,
+  buildSystemPrompt,
+} from '../shared/prompts.js';
+import {
   INTELLIGENCE_MODES,
   PROVIDERS,
   getProviderMeta,
+  isProviderKeyless,
 } from '../shared/providers.js';
 import {
   escapeHtml,
@@ -38,6 +47,7 @@ let externalLastSig = null;
 let externalBusy = false;
 let latestCandidates = [];
 let followUpHistory = [];
+let chromeAiAbortController = null;
 
 function connectPort() {
   try {
@@ -65,6 +75,7 @@ function hasProviderConfigured(settings, providerId) {
   const pid = providerId || settings.activeProvider;
   const cfg = settings.providers?.[pid];
   if (!cfg) return false;
+  if (pid === 'chrome_ai') return true;
   if (pid === 'custom') return Boolean(cfg.baseUrl?.trim());
   return Boolean(cfg.apiKey?.trim());
 }
@@ -102,6 +113,8 @@ function syncControlsFromSettings() {
   $('setupBanner').classList.toggle('hidden', configured);
   if (!configured) {
     $('setupProviderSelect').value = currentSettings.activeProvider;
+    const isKeyless = isProviderKeyless(currentSettings.activeProvider);
+    $('setupApiKeyInput').classList.toggle('hidden', isKeyless);
   }
 
   updateHeaderBadge();
@@ -282,10 +295,15 @@ function handleWorkerEvent(msg) {
     clearError();
     setBusyState(true, `Lendo "${msg.title || 'tela'}"…`);
   } else if (msg.type === 'SCAN_META') {
-    setBusyState(true, `${msg.meta.providerLabel} (${msg.meta.model}) analisando…`);
+    const fb = msg.meta?.fallbackReason ? ` · ${msg.meta.fallbackReason}` : '';
+    setBusyState(true, `${msg.meta.providerLabel} (${msg.meta.model}) analisando…${fb}`);
     if (msg.meta?.mode !== INTELLIGENCE_MODES.CONSENSUS) {
       $('consensusBox').classList.add('hidden');
     }
+  } else if (msg.type === 'CHROME_AI_SCREEN_TASK') {
+    runChromeScreenTask(msg.task);
+  } else if (msg.type === 'CHROME_AI_FOLLOWUP_TASK') {
+    runChromeFollowUpTask(msg);
   } else if (msg.type === 'SCAN_THUMBNAIL') {
     if (msg.thumbnailDataUrl) {
       $('capturedThumbImg').src = msg.thumbnailDataUrl;
@@ -305,7 +323,11 @@ function handleWorkerEvent(msg) {
       $('thumbDetails').classList.remove('hidden');
     }
   } else if (msg.type === 'SCAN_ERROR') {
-    showError(msg.error);
+    if (msg.fallbackTask) {
+      tryChromeAiQuotaRescue(msg.fallbackTask, msg.error);
+    } else {
+      showError(msg.error);
+    }
   } else if (msg.type === 'SCAN_ABORTED') {
     setBusyState(false);
   } else if (msg.type === 'LIVE_STATE') {
@@ -337,6 +359,127 @@ function handleWorkerEvent(msg) {
   } else if (msg.type === 'FOLLOWUP_ERROR') {
     setBusyState(false);
     showError(msg.error);
+  }
+}
+
+async function tryChromeAiQuotaRescue(task, cloudError) {
+  const avail = await checkChromeAIAvailability();
+  if (!avail.supported) {
+    showError(cloudError);
+    return;
+  }
+  await runChromeScreenTask({ ...task, quotaFallback: true });
+}
+
+async function runChromeScreenTask(task) {
+  if (!task) return;
+  if (chromeAiAbortController) chromeAiAbortController.abort();
+  chromeAiAbortController = new AbortController();
+
+  const meta = {
+    providerId: 'chrome_ai',
+    providerLabel: task.quotaFallback ? 'Chrome IA Local (Fallback 429)' : 'Chrome IA Local',
+    model: 'gemini-nano',
+    tier: 'fast',
+  };
+
+  clearError();
+  $('consensusBox').classList.add('hidden');
+  if (task.thumbnailDataUrl) {
+    $('capturedThumbImg').src = task.thumbnailDataUrl;
+    $('thumbDetails').classList.remove('hidden');
+  }
+  setBusyState(true, `${meta.providerLabel} analisando…`);
+
+  try {
+    const systemPrompt = buildSystemPrompt({
+      mode: task.mode || 'instant',
+      answerStyle: currentSettings?.answerStyle || 'balanced',
+      responseLanguage: currentSettings?.responseLanguage || 'pt-BR',
+    });
+    const userPrompt = buildScreenUserPrompt({
+      mode: task.mode || 'instant',
+      pageContext: task.pageContext,
+      recentQuestions: task.recentQuestions || [],
+      userHint: task.userHint || '',
+    });
+
+    const fullText = await runChromeBuiltInAI({
+      systemPrompt,
+      userPrompt,
+      imageDataUrl: task.imageDataUrl,
+      signal: chromeAiAbortController.signal,
+      onDownloadProgress: (loaded) => {
+        const pct = Math.round((Number(loaded) || 0) * 100);
+        setBusyState(true, `Baixando Gemini Nano local no Chrome (${pct}%)…`);
+      },
+      onDelta: (_d, full) => {
+        const parsed = parseStructuredResponse(full);
+        if (parsed.status === 'no_new_question') return;
+        renderResults({ parsed, rawText: full, meta, isStreaming: true });
+      },
+    });
+
+    const saved = await chrome.runtime.sendMessage({
+      type: 'CHROME_AI_COMPLETE',
+      task,
+      rawText: fullText,
+      meta,
+    });
+    setBusyState(false);
+    renderResults({
+      parsed: saved?.parsed || parseStructuredResponse(fullText),
+      rawText: fullText,
+      meta,
+      isStreaming: false,
+    });
+  } catch (err) {
+    await chrome.runtime.sendMessage({ type: 'CLEAR_PENDING_CHROME_AI' }).catch(() => {});
+    if (err?.name === 'AbortError') {
+      setBusyState(false);
+      return;
+    }
+    showError(err?.message || String(err));
+  } finally {
+    chromeAiAbortController = null;
+  }
+}
+
+async function runChromeFollowUpTask({ question, imageDataUrl, pageContext }) {
+  followUpHistory.push({ role: 'user', text: question });
+  followUpHistory.push({ role: 'assistant', text: '' });
+  renderFollowUpMessages();
+  setBusyState(true, 'Chrome IA Local respondendo…');
+
+  try {
+    const systemPrompt = buildSystemPrompt({
+      mode: 'followup',
+      answerStyle: currentSettings?.answerStyle || 'balanced',
+      responseLanguage: currentSettings?.responseLanguage || 'pt-BR',
+    });
+    const ctxText = pageContext?.visibleText
+      ? `Contexto da tela:\n${pageContext.visibleText.slice(0, 3500)}\n\nPergunta: ${question}`
+      : question;
+    const text = await runChromeBuiltInAI({
+      systemPrompt,
+      userPrompt: ctxText,
+      imageDataUrl,
+      onDelta: (_d, full) => {
+        const last = followUpHistory[followUpHistory.length - 1];
+        if (last && last.role === 'assistant') {
+          last.text = full;
+          renderFollowUpMessages();
+        }
+      },
+    });
+    const last = followUpHistory[followUpHistory.length - 1];
+    if (last && last.role === 'assistant') {
+      last.text = text;
+      renderFollowUpMessages();
+    }
+    setBusyState(false);
+  } catch (err) {
+    showError(err?.message || String(err));
   }
 }
 
@@ -533,6 +676,7 @@ function populateQuickSettingsForm(providerIdOverride = null) {
 
   $('cfgApiKey').value = cfg.apiKey || '';
   $('cfgApiKey').placeholder = meta.keyPlaceholder;
+  $('cfgApiKey').closest('.field').classList.toggle('hidden', isProviderKeyless(pid) && pid !== 'custom');
   $('cfgBaseUrl').value = cfg.baseUrl || meta.baseUrl;
   $('cfgBaseUrlField').classList.toggle('hidden', pid !== 'custom');
 
@@ -608,7 +752,10 @@ function readQuickSettingsFromForm() {
 function bindEvents() {
   $('btnScanNow').addEventListener('click', () => triggerScan());
   $('btnSnipNow').addEventListener('click', triggerSnip);
-  $('btnStop').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'ABORT_ACTIVE_RUN' }));
+  $('btnStop').addEventListener('click', () => {
+    if (chromeAiAbortController) chromeAiAbortController.abort();
+    chrome.runtime.sendMessage({ type: 'ABORT_ACTIVE_RUN' });
+  });
   $('btnLiveToggle').addEventListener('click', toggleLiveMode);
 
   $('btnShareScreen').addEventListener('click', () => {
@@ -676,15 +823,17 @@ function bindEvents() {
 
   // Quick Setup Onboarding
   $('setupProviderSelect').addEventListener('change', (e) => {
-    const meta = getProviderMeta(e.target.value);
+    const pid = e.target.value;
+    const meta = getProviderMeta(pid);
     $('setupApiKeyInput').placeholder = meta.keyPlaceholder;
+    $('setupApiKeyInput').classList.toggle('hidden', isProviderKeyless(pid));
   });
 
   $('btnSaveQuickKey').addEventListener('click', async () => {
     const pid = $('setupProviderSelect').value;
     const key = $('setupApiKeyInput').value.trim();
     const fb = $('setupFeedback');
-    if (pid !== 'custom' && !key) {
+    if (!isProviderKeyless(pid) && !key) {
       fb.className = 'setup-feedback err';
       fb.textContent = 'Cole uma chave de API válida primeiro.';
       return;
@@ -734,6 +883,15 @@ function bindEvents() {
     fb.className = 'setup-feedback';
     fb.textContent = 'Testando conexão…';
     try {
+      if (pid === 'chrome_ai') {
+        const avail = await checkChromeAIAvailability();
+        if (!avail.supported) {
+          throw new Error('Chrome IA Local indisponível neste navegador (requer Chrome 138+ com Gemini Nano habilitado).');
+        }
+        fb.className = 'setup-feedback ok';
+        fb.textContent = `Chrome IA Local disponível (${avail.multimodal ? 'Texto + Visão' : 'Somente Texto'}, status: ${avail.status}).`;
+        return;
+      }
       const res = await testProviderConnection({
         providerId: pid,
         apiKey: cfg.apiKey,
@@ -810,7 +968,11 @@ async function init() {
     const session = await chrome.runtime.sendMessage({ type: 'GET_SESSION_STATE' });
     if (session?.ok && session.state) {
       updateLiveButtonUI(session.state.liveEnabled);
-      if (session.state.lastError) showError(session.state.lastError);
+      if (session.state.pendingChromeAiTask) {
+        runChromeScreenTask(session.state.pendingChromeAiTask);
+      } else if (session.state.lastError) {
+        showError(session.state.lastError);
+      }
       if (session.state.lastThumbnail) {
         $('capturedThumbImg').src = session.state.lastThumbnail;
         $('thumbDetails').classList.remove('hidden');
@@ -818,7 +980,7 @@ async function init() {
       if (session.state.lastCandidates?.length) {
         renderConsensusBox(session.state.lastCandidates);
       }
-      if (session.state.lastRawText) {
+      if (!session.state.pendingChromeAiTask && session.state.lastRawText) {
         renderResults({
           parsed: session.parsed,
           rawText: session.state.lastRawText,

@@ -271,14 +271,34 @@ export async function executeScreenScan({
     lastCapturedImageForFollowUp = processed?.imageDataUrl || null;
     lastCapturedContextForFollowUp = pageContext;
 
-    let streamMeta = null;
-    let latestText = '';
-    let latestCandidates = [];
-
     if (processed?.thumbnailDataUrl) {
       await setLiveSessionState({ lastThumbnail: processed.thumbnailDataUrl });
       broadcast({ type: 'SCAN_THUMBNAIL', thumbnailDataUrl: processed.thumbnailDataUrl });
     }
+
+    // Chrome Built-in AI (LanguageModel) only exists in Window contexts (Side Panel), not Service Workers.
+    if (settings.activeProvider === 'chrome_ai') {
+      const task = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        tabId: targetTab?.id || null,
+        title: pageTitle,
+        url: pageUrl,
+        mode,
+        imageDataUrl: settings.captureMode === 'text' ? null : (processed?.imageDataUrl || null),
+        thumbnailDataUrl: processed?.thumbnailDataUrl || '',
+        pageContext: settings.captureMode === 'vision' ? { title: pageTitle, url: pageUrl } : pageContext,
+        recentQuestions: sessionState.recentQuestions || [],
+        userHint,
+        source: externalImageDataUrl ? 'desktop' : cropRect ? 'snip' : 'tab',
+      };
+      await setLiveSessionState({ pendingChromeAiTask: task, status: 'streaming' });
+      broadcast({ type: 'CHROME_AI_SCREEN_TASK', task });
+      return { ok: true, delegatedToChromeAI: true };
+    }
+
+    let streamMeta = null;
+    let latestText = '';
+    let latestCandidates = [];
 
     const result = await analyzeScreen({
       settings,
@@ -428,8 +448,29 @@ export async function executeScreenScan({
       return { aborted: true };
     }
     const message = err?.message || String(err);
-    await setLiveSessionState({ status: 'error', lastError: message });
-    broadcast({ type: 'SCAN_ERROR', error: message });
+    const isAllQuotas = /ALL_QUOTAS_EXCEEDED/i.test(message);
+    if (isAllQuotas) {
+      const fallbackTask = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        tabId: targetTab?.id || null,
+        title: pageTitle,
+        url: pageUrl,
+        mode,
+        imageDataUrl: processed?.imageDataUrl || null,
+        thumbnailDataUrl: processed?.thumbnailDataUrl || '',
+        pageContext,
+        recentQuestions: [],
+        userHint,
+        source: externalImageDataUrl ? 'desktop' : cropRect ? 'snip' : 'tab',
+        quotaFallback: true,
+        cloudError: message,
+      };
+      await setLiveSessionState({ status: 'error', lastError: message, pendingChromeAiTask: fallbackTask });
+      broadcast({ type: 'SCAN_ERROR', error: message, fallbackTask });
+    } else {
+      await setLiveSessionState({ status: 'error', lastError: message });
+      broadcast({ type: 'SCAN_ERROR', error: message });
+    }
     if (targetTab?.id) {
       await syncHud(targetTab.id, { status: 'error', error: message });
     }
@@ -720,7 +761,80 @@ function registerLifecycleListeners() {
     }
 
     if (msg.type === 'FOLLOW_UP_QUESTION') {
-      handleFollowUp(msg.question || '').then(sendResponse);
+      getSettings().then((settings) => {
+        if (settings.activeProvider === 'chrome_ai') {
+          broadcast({
+            type: 'CHROME_AI_FOLLOWUP_TASK',
+            question: msg.question || '',
+            conversation: lastConversation,
+            imageDataUrl: lastCapturedImageForFollowUp,
+            pageContext: lastCapturedContextForFollowUp,
+          });
+          sendResponse({ ok: true, delegatedToChromeAI: true });
+          return;
+        }
+        handleFollowUp(msg.question || '').then(sendResponse);
+      });
+      return true;
+    }
+
+    if (msg.type === 'CHROME_AI_COMPLETE') {
+      const { task, rawText, meta } = msg;
+      const parsed = parseStructuredResponse(rawText || '');
+      const sessionPromise = getLiveSessionState().then(async (sessionState) => {
+        let effectiveQuestions = parsed.questions || [];
+        if (task?.mode === 'live' && effectiveQuestions.length > 0) {
+          effectiveQuestions = filterNewParsedQuestions(effectiveQuestions, sessionState.recentQuestions || []);
+        }
+        const updatedParsed = { ...parsed, questions: effectiveQuestions };
+        const newQs = effectiveQuestions.map((q) => q.question || q.directAnswer).filter(Boolean);
+        const updatedRecent = [...(sessionState.recentQuestions || []), ...newQs].slice(-20);
+
+        lastConversation = [
+          { role: 'user', text: `Analise esta tela (${task?.title || 'Tela'}).`, imageDataUrl: task?.imageDataUrl || null },
+          { role: 'assistant', text: rawText || '' },
+        ];
+
+        await setLiveSessionState({
+          status: 'done',
+          lastError: null,
+          lastRunAt: Date.now(),
+          lastMeta: meta,
+          lastRawText: rawText,
+          lastCandidates: [],
+          pendingChromeAiTask: null,
+          recentQuestions: updatedRecent,
+        });
+
+        if (parsed.status !== 'no_new_question') {
+          await addHistoryEntry({
+            title: task?.title || 'Chrome IA Local',
+            url: task?.url || '',
+            source: task?.source || 'tab',
+            meta,
+            rawText,
+            parsed: updatedParsed,
+            candidates: [],
+          });
+        }
+
+        if (task?.tabId) {
+          await syncHud(task.tabId, {
+            status: 'done',
+            error: '',
+            metaLabel: `${meta?.providerLabel || 'Chrome IA'} · ${meta?.model || 'gemini-nano'}`,
+            rawText,
+            cards: effectiveQuestions,
+          });
+        }
+        return { ok: true, parsed: updatedParsed };
+      });
+      sessionPromise.then(sendResponse);
+      return true;
+    }
+
+    if (msg.type === 'CLEAR_PENDING_CHROME_AI') {
+      setLiveSessionState({ pendingChromeAiTask: null }).then(() => sendResponse({ ok: true }));
       return true;
     }
 

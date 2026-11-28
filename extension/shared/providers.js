@@ -1,7 +1,7 @@
 /**
- * Provider registry, verified frontier models (Nov 2026), smart routing rules,
+ * Provider registry, verified frontier & free-tier models (Nov 2026), smart routing rules,
  * and request payload builders for OpenAI, Anthropic, Google Gemini, OpenRouter,
- * and OpenAI-compatible custom endpoints.
+ * Groq, GitHub Models, Chrome Built-in AI, and OpenAI-compatible custom endpoints.
  */
 
 export const PROVIDER_IDS = Object.freeze({
@@ -9,6 +9,9 @@ export const PROVIDER_IDS = Object.freeze({
   ANTHROPIC: 'anthropic',
   GEMINI: 'gemini',
   OPENROUTER: 'openrouter',
+  GROQ: 'groq',
+  GITHUB: 'github',
+  CHROME_AI: 'chrome_ai',
   CUSTOM: 'custom',
 });
 
@@ -112,18 +115,35 @@ export const PROVIDERS = Object.freeze({
   },
   gemini: {
     id: 'gemini',
-    name: 'Google Gemini (Gemini 4)',
+    name: 'Google Gemini (4 / Free Tier)',
     shortName: 'Gemini',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     keyPlaceholder: 'AIza...',
     docsUrl: 'https://aistudio.google.com/apikey',
     supportsModelDiscovery: true,
-    defaultFastModel: 'gemini-4-neon',
+    defaultFastModel: 'gemini-4-hydrogen',
     defaultSmartModel: 'gemini-4-carbon',
+    freeFallbackModels: ['gemini-4-hydrogen', 'gemini-3.8-flash'],
     models: [
       {
+        id: 'gemini-4-hydrogen',
+        label: 'Gemini 4 Hydrogen — Grátis & Rápida (AI Studio)',
+        tier: 'fast',
+        vision: true,
+        badge: 'Grátis',
+        description: 'Primeiro Gemini 4 com cota gratuita no Google AI Studio + visão.',
+      },
+      {
+        id: 'gemini-3.8-flash',
+        label: 'Gemini 3.8 Flash — Grátis & Tempo Real',
+        tier: 'fast',
+        vision: true,
+        badge: 'Grátis/Veloz',
+        description: 'Latência baixíssima e cota gratuita generosa para leitura contínua.',
+      },
+      {
         id: 'gemini-4-carbon',
-        label: 'Gemini 4 Carbon — Fronteira Mais Recente',
+        label: 'Gemini 4 Carbon — Fronteira Mais Recente (Pago)',
         tier: 'smart',
         vision: true,
         badge: 'Mais Esperta',
@@ -131,7 +151,7 @@ export const PROVIDERS = Object.freeze({
       },
       {
         id: 'gemini-4-argon',
-        label: 'Gemini 4 Argon — Fronteira Raciocínio',
+        label: 'Gemini 4 Argon — Fronteira Raciocínio (Pago)',
         tier: 'smart',
         vision: true,
         badge: 'Raciocínio',
@@ -139,19 +159,79 @@ export const PROVIDERS = Object.freeze({
       },
       {
         id: 'gemini-4-neon',
-        label: 'Gemini 4 Neon — Rápida & Inteligente',
-        tier: 'fast',
+        label: 'Gemini 4 Neon — Intermediária (Pago)',
+        tier: 'balanced',
         vision: true,
-        badge: 'Na Hora',
-        description: 'Equilíbrio ideal de velocidade em tempo real e precisão visual.',
+        badge: 'Equilibrada',
+        description: 'Equilíbrio de velocidade e precisão visual em contas faturadas.',
+      },
+    ],
+  },
+  groq: {
+    id: 'groq',
+    name: 'Groq (Grátis · Ultrarrápida)',
+    shortName: 'Groq',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    keyPlaceholder: 'gsk_...',
+    docsUrl: 'https://console.groq.com/keys',
+    supportsModelDiscovery: true,
+    defaultFastModel: 'qwen/qwen3.6-27b',
+    defaultSmartModel: 'qwen/qwen3.6-27b',
+    freeFallbackModels: ['qwen/qwen3.6-27b', 'openai/gpt-oss-120b'],
+    models: [
+      {
+        id: 'qwen/qwen3.6-27b',
+        label: 'Qwen 3.6 27B — Visão + Raciocínio (Grátis)',
+        tier: 'smart',
+        vision: true,
+        badge: 'Grátis + Visão',
+        description: 'Lê imagens/prints da tela no plano gratuito do Groq (até ~1.000 req/dia).',
       },
       {
-        id: 'gemini-3.8-flash',
-        label: 'Gemini 3.8 Flash — Tempo Real',
+        id: 'openai/gpt-oss-120b',
+        label: 'GPT-OSS 120B — Texto & Código (Grátis)',
+        tier: 'smart',
+        vision: false,
+        badge: 'Grátis/Texto',
+        description: 'Modelo forte para perguntas em texto quando a visão não for necessária.',
+      },
+      {
+        id: 'llama-3.3-70b-versatile',
+        label: 'Llama 3.3 70B — Texto Rápido (Grátis)',
+        tier: 'fast',
+        vision: false,
+        badge: 'Grátis/Texto',
+        description: 'Ótima opção leve para modo somente texto.',
+      },
+    ],
+  },
+  github: {
+    id: 'github',
+    name: 'GitHub Models (Grátis c/ Token GitHub)',
+    shortName: 'GitHub',
+    baseUrl: 'https://models.github.ai/inference',
+    keyPlaceholder: 'ghp_... ou github_pat_...',
+    docsUrl: 'https://github.com/settings/tokens',
+    supportsModelDiscovery: false,
+    defaultFastModel: 'openai/gpt-4o-mini',
+    defaultSmartModel: 'openai/gpt-4o',
+    freeFallbackModels: ['openai/gpt-4o-mini'],
+    models: [
+      {
+        id: 'openai/gpt-4o',
+        label: 'OpenAI GPT-4o (via GitHub Models Grátis)',
+        tier: 'smart',
+        vision: true,
+        badge: 'Grátis/50 dia',
+        description: 'Requer GitHub PAT com permissão models:read.',
+      },
+      {
+        id: 'openai/gpt-4o-mini',
+        label: 'OpenAI GPT-4o Mini (via GitHub Models Grátis)',
         tier: 'fast',
         vision: true,
-        badge: 'Ultrarrápida',
-        description: 'Leitura contínua da tela com latência baixíssima.',
+        badge: 'Grátis/150 dia',
+        description: 'Maior cota diária gratuita no GitHub Models com suporte a visão.',
       },
     ],
   },
@@ -165,6 +245,7 @@ export const PROVIDERS = Object.freeze({
     supportsModelDiscovery: true,
     defaultFastModel: 'google/gemini-4-neon',
     defaultSmartModel: 'openai/gpt-6-astra',
+    freeFallbackModels: ['openrouter/free'],
     models: [
       {
         id: 'openai/gpt-6-astra',
@@ -230,19 +311,66 @@ export const PROVIDERS = Object.freeze({
         badge: 'Tempo Real',
         description: 'Ótima opção para modo ao vivo com visão.',
       },
+      {
+        id: 'openrouter/free',
+        label: 'OpenRouter Free Router (:free · Sem custo)',
+        tier: 'fast',
+        vision: false,
+        badge: 'Grátis',
+        description: 'Seleciona automaticamente modelos gratuitos disponíveis no OpenRouter.',
+      },
+    ],
+  },
+  chrome_ai: {
+    id: 'chrome_ai',
+    name: 'Chrome IA Local (Sem API Key · Gemini Nano)',
+    shortName: 'Chrome IA',
+    baseUrl: '',
+    keyPlaceholder: 'Não precisa de chave!',
+    docsUrl: 'https://developer.chrome.com/docs/ai/prompt-api',
+    supportsModelDiscovery: false,
+    noApiKey: true,
+    defaultFastModel: 'gemini-nano',
+    defaultSmartModel: 'gemini-nano',
+    models: [
+      {
+        id: 'gemini-nano',
+        label: 'Gemini Nano (Integrado no Chrome · Sem Limites)',
+        tier: 'fast',
+        vision: true,
+        badge: 'Sem API Key',
+        description: 'Roda 100% no seu navegador sem chave e sem limite de cota (Chrome 138+).',
+      },
     ],
   },
   custom: {
     id: 'custom',
-    name: 'Personalizado / Compatível com OpenAI',
+    name: 'Ollama Local / Compatível com OpenAI',
     shortName: 'Custom',
     baseUrl: 'http://localhost:11434/v1',
     keyPlaceholder: 'Opcional para Ollama / chave da API',
     docsUrl: '',
     supportsModelDiscovery: true,
+    noApiKey: true,
     defaultFastModel: 'qwen2.5-vl:7b',
     defaultSmartModel: 'qwen2.5-vl:32b',
     models: [
+      {
+        id: 'qwen2.5-vl:7b',
+        label: 'Ollama Local Qwen 2.5 VL 7B (Grátis/Offline)',
+        tier: 'fast',
+        vision: true,
+        badge: 'Local/Visão',
+        description: 'Roda offline localmente via Ollama sem limites de API.',
+      },
+      {
+        id: 'qwen2.5-vl:32b',
+        label: 'Ollama Local Qwen 2.5 VL 32B (Local Forte)',
+        tier: 'smart',
+        vision: true,
+        badge: 'Local/Forte',
+        description: 'Modelo local robusto com visão.',
+      },
       {
         id: 'grok-4',
         label: 'xAI Grok (https://api.x.ai/v1)',
@@ -251,20 +379,21 @@ export const PROVIDERS = Object.freeze({
         badge: 'xAI',
         description: 'Use Base URL https://api.x.ai/v1 com sua chave xAI.',
       },
-      {
-        id: 'qwen2.5-vl:7b',
-        label: 'Ollama Local (http://localhost:11434/v1)',
-        tier: 'fast',
-        vision: true,
-        badge: 'Local',
-        description: 'Roda offline localmente via Ollama sem custos.',
-      },
     ],
   },
 });
 
 export function getProviderMeta(providerId) {
   return PROVIDERS[providerId] || PROVIDERS.openai;
+}
+
+export function isProviderKeyless(providerId) {
+  return Boolean(getProviderMeta(providerId).noApiKey);
+}
+
+export function getFallbackModelsForProvider(providerId, failedModel) {
+  const list = getProviderMeta(providerId).freeFallbackModels || [];
+  return list.filter((m) => m && m !== failedModel);
 }
 
 export function isOpenAIReasoningModel(modelId) {
@@ -481,7 +610,7 @@ export function buildProviderRequest({
     };
   }
 
-  // OpenAI, OpenRouter, Custom OpenAI-compatible
+  // OpenAI, OpenRouter, Groq, GitHub Models, Custom OpenAI-compatible
   const openAIMessages = [];
   if (systemPrompt) {
     openAIMessages.push({ role: 'system', content: systemPrompt });
@@ -554,6 +683,10 @@ export function buildProviderRequest({
 export async function fetchAvailableModels(providerId, { apiKey = '', baseUrl = '' } = {}) {
   const meta = getProviderMeta(providerId);
   const resolvedBase = (baseUrl || meta.baseUrl).replace(/\/+$/, '');
+
+  if (providerId === PROVIDER_IDS.CHROME_AI) {
+    return meta.models;
+  }
 
   if (providerId === PROVIDER_IDS.GEMINI) {
     const res = await fetch(`${resolvedBase}/models`, {

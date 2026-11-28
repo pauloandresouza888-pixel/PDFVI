@@ -3,10 +3,12 @@
  */
 
 import { testProviderConnection } from '../shared/ai-client.js';
+import { checkChromeAIAvailability } from '../shared/chrome-ai.js';
 import {
   PROVIDERS,
   fetchAvailableModels,
   getProviderMeta,
+  isProviderKeyless,
 } from '../shared/providers.js';
 import { escapeHtml } from '../shared/response-parser.js';
 import { getSettings, saveSettings } from '../shared/storage.js';
@@ -48,9 +50,11 @@ function renderProviders() {
 
   for (const meta of Object.values(PROVIDERS)) {
     const cfg = settings.providers[meta.id] || {};
-    const isConfigured = meta.id === 'custom'
-      ? Boolean(cfg.baseUrl?.trim())
-      : Boolean(cfg.apiKey?.trim());
+    const isConfigured = meta.id === 'chrome_ai'
+      ? true
+      : meta.id === 'custom'
+        ? Boolean(cfg.baseUrl?.trim())
+        : Boolean(cfg.apiKey?.trim());
 
     const card = document.createElement('div');
     card.className = `provider-card ${isConfigured ? 'configured' : ''}`;
@@ -59,15 +63,15 @@ function renderProviders() {
     card.innerHTML = `
       <div class="provider-head">
         <div class="provider-name">${escapeHtml(meta.name)}</div>
-        <span class="pill ${isConfigured ? 'ok' : ''}">${isConfigured ? 'Configurado' : 'Sem chave'}</span>
+        <span class="pill ${isConfigured ? 'ok' : ''}">${isConfigured ? (meta.noApiKey ? 'Sem Chave' : 'Configurado') : 'Sem chave'}</span>
       </div>
 
-      <label class="field">
+      <label class="field ${isProviderKeyless(meta.id) && meta.id !== 'custom' ? 'hidden' : ''}">
         <span>Chave de API ${meta.docsUrl ? `(<a href="${meta.docsUrl}" target="_blank" rel="noopener noreferrer">Obter ↗</a>)` : ''}</span>
         <input type="password" data-field="apiKey" value="${escapeHtml(cfg.apiKey || '')}" placeholder="${escapeHtml(meta.keyPlaceholder)}" autocomplete="off" />
       </label>
 
-      <label class="field">
+      <label class="field ${meta.id === 'chrome_ai' ? 'hidden' : ''}">
         <span>Base URL</span>
         <input type="url" data-field="baseUrl" value="${escapeHtml(cfg.baseUrl || meta.baseUrl)}" />
       </label>
@@ -98,6 +102,13 @@ function renderProviders() {
       statusEl.className = 'status-line';
       statusEl.textContent = 'Testando conexão…';
       try {
+        if (meta.id === 'chrome_ai') {
+          const avail = await checkChromeAIAvailability();
+          if (!avail.supported) throw new Error('Chrome IA Local indisponível neste navegador.');
+          statusEl.className = 'status-line ok';
+          statusEl.textContent = `Disponível (${avail.multimodal ? 'Texto + Visão' : 'Texto'}, status: ${avail.status})`;
+          return;
+        }
         const res = await testProviderConnection({
           providerId: meta.id,
           apiKey: snap.apiKey,

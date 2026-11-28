@@ -81,11 +81,14 @@
           <label class="mini-field">
             <span>IA Ativa</span>
             <select id="quickProviderSelect">
+              <option value="gemini">Google Gemini (4 / Grátis)</option>
+              <option value="groq">Groq (Grátis · Rápida)</option>
+              <option value="github">GitHub Models (Grátis)</option>
+              <option value="chrome_ai">Chrome IA Local (Sem Chave)</option>
               <option value="openai">OpenAI (GPT-6)</option>
               <option value="anthropic">Claude (5.5 / Fable)</option>
-              <option value="gemini">Google Gemini (4)</option>
               <option value="openrouter">OpenRouter (Multi)</option>
-              <option value="custom">Personalizado</option>
+              <option value="custom">Ollama / Personalizado</option>
             </select>
           </label>
           <label class="mini-field">
@@ -113,18 +116,21 @@
 
       <!-- Quick API Key Onboarding (shown if active provider has no key) -->
       <section id="setupBanner" class="setup-banner hidden">
-        <div class="setup-title">🔑 Conecte sua IA para começar</div>
+        <div class="setup-title">🔑 Conecte sua IA ou use Grátis sem chave</div>
         <p class="setup-desc">
-          Adicione uma chave de API do provedor escolhido (salva apenas localmente no seu Chrome).
-          Dica: com <strong>OpenRouter</strong> você acessa GPT-6 Astra, Claude Opus 5.5 e Gemini 4 com 1 única chave.
+          Sem cota paga? Use <strong>Chrome IA Local</strong> (sem API Key), <strong>Groq</strong> (grátis até 1.000 req/dia em <code>console.groq.com</code>),
+          <strong>Google Gemini</strong> (<code>gemini-4-hydrogen</code> grátis no AI Studio) ou <strong>Ollama</strong> local.
         </p>
         <div class="setup-form">
           <select id="setupProviderSelect">
+            <option value="gemini">Google Gemini (Grátis c/ gemini-4-hydrogen)</option>
+            <option value="groq">Groq (Grátis · Qwen 3.6 Visão)</option>
+            <option value="github">GitHub Models (Grátis c/ Token GitHub)</option>
+            <option value="chrome_ai">Chrome IA Local (Sem API Key · Gemini Nano)</option>
             <option value="openai">OpenAI (GPT-6 Astra / 6.1)</option>
             <option value="anthropic">Anthropic (Claude Opus 5.5 / Sonnet 5.5)</option>
-            <option value="gemini">Google Gemini (Gemini 4 Carbon / Neon)</option>
             <option value="openrouter">OpenRouter (Todas em 1 chave)</option>
-            <option value="custom">Ollama / Compatível com OpenAI</option>
+            <option value="custom">Ollama Local / Compatível com OpenAI</option>
           </select>
           <input id="setupApiKeyInput" type="password" placeholder="Cole sua API Key aqui..." autocomplete="off" />
           <div class="setup-actions">

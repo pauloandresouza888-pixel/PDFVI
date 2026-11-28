@@ -1,11 +1,12 @@
 /**
- * Unified streaming AI client + Smart Router + Multi-AI Consensus Engine.
+ * Unified streaming AI client + Smart Router + Automatic 429 Quota Fallback + Multi-AI Consensus Engine.
  */
 
 import {
   INTELLIGENCE_MODES,
   buildProviderRequest,
   classifyComplexity,
+  getFallbackModelsForProvider,
   getProviderMeta,
   resolveProviderExecution,
 } from './providers.js';
@@ -19,6 +20,23 @@ import {
   extractTextFromJSONResponse,
   readSSEStream,
 } from './sse.js';
+
+export class ProviderApiError extends Error {
+  constructor(message, { status = 0, providerId = '', isQuota = false } = {}) {
+    super(message);
+    this.name = 'ProviderApiError';
+    this.status = status;
+    this.providerId = providerId;
+    this.isQuota = isQuota;
+  }
+}
+
+export function isQuotaOrRateError(err, status = 0, rawBody = '') {
+  if (err?.isQuota) return true;
+  if (status === 429 || status === 402) return true;
+  const hay = `${err?.message || ''} ${rawBody || ''}`.toLowerCase();
+  return /quota|rate[_\s-]?limit|resource_exhausted|insufficient_quota|too many requests|credit|billing|limit:\s*0/.test(hay);
+}
 
 export function formatApiError(status, rawBody, providerId) {
   const meta = getProviderMeta(providerId);
@@ -37,13 +55,20 @@ export function formatApiError(status, rawBody, providerId) {
   if (status === 404) {
     return `${meta.shortName}: Modelo ou endpoint não encontrado (404). Verifique o modelo selecionado.${detail ? ` Detalhe: ${detail}` : ''}`;
   }
-  if (status === 429) {
-    return `${meta.shortName}: Limite de uso/cota atingido (429).${detail ? ` Detalhe: ${detail}` : ''}`;
+  if (status === 429 || status === 402) {
+    return `${meta.shortName}: Limite de cota/requisições atingido (${status}).${detail ? ` Detalhe: ${detail}` : ''}`;
   }
   if (status >= 500) {
     return `${meta.shortName}: Serviço temporariamente indisponível (${status}). Tente novamente ou troque de provedor.`;
   }
   return `${meta.shortName}: Erro HTTP ${status}.${detail ? ` ${detail}` : ''}`;
+}
+
+function modelSupportsVision(providerId, modelId) {
+  const meta = getProviderMeta(providerId);
+  const found = (meta.models || []).find((m) => m.id === modelId);
+  if (found && found.vision === false) return false;
+  return true;
 }
 
 export async function callModel({
@@ -83,7 +108,11 @@ export async function callModel({
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
-    throw new Error(formatApiError(response.status, errText, providerId));
+    throw new ProviderApiError(formatApiError(response.status, errText, providerId), {
+      status: response.status,
+      providerId,
+      isQuota: isQuotaOrRateError(null, response.status, errText),
+    });
   }
 
   const contentType = (response.headers?.get?.('content-type') || '').toLowerCase();
@@ -113,7 +142,7 @@ export function getConfiguredConsensusSlots(settings) {
 
   if (explicitSlots.length > 0) {
     const valid = explicitSlots.filter((slot) => {
-      if (!slot?.enabled) return false;
+      if (!slot?.enabled || slot.providerId === 'chrome_ai') return false;
       const cfg = providersMap[slot.providerId];
       if (!cfg) return false;
       return slot.providerId === 'custom' ? Boolean(cfg.baseUrl) : Boolean(cfg.apiKey?.trim());
@@ -133,8 +162,7 @@ export function getConfiguredConsensusSlots(settings) {
     }
   }
 
-  // Auto-collect up to 3 active providers with keys configured
-  const priorityOrder = ['openai', 'anthropic', 'gemini', 'openrouter', 'custom'];
+  const priorityOrder = ['openai', 'anthropic', 'gemini', 'groq', 'github', 'openrouter', 'custom'];
   const slots = [];
   for (const pid of priorityOrder) {
     const cfg = providersMap[pid];
@@ -152,6 +180,65 @@ export function getConfiguredConsensusSlots(settings) {
     });
   }
   return slots.slice(0, 3);
+}
+
+function buildFallbackExecutionQueue(settings, primaryExec, complexity) {
+  const queue = [primaryExec];
+  const seen = new Set([`${primaryExec.providerId}:${primaryExec.model}`]);
+
+  // 1) Free/lighter models on the same provider
+  for (const fbModel of getFallbackModelsForProvider(primaryExec.providerId, primaryExec.model)) {
+    const key = `${primaryExec.providerId}:${fbModel}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      queue.push({
+        ...primaryExec,
+        model: fbModel,
+        tier: 'fast',
+        effort: 'low',
+        fallbackReason: `Troca automática para modelo gratuito/leve (${fbModel})`,
+      });
+    }
+  }
+
+  // 2) Other configured cloud providers
+  const backupOrder = ['groq', 'gemini', 'github', 'openrouter', 'openai', 'anthropic', 'custom'];
+  for (const pid of backupOrder) {
+    if (pid === primaryExec.providerId) continue;
+    const cfg = settings?.providers?.[pid];
+    if (!cfg) continue;
+    const hasAccess = pid === 'custom' ? Boolean(cfg.baseUrl?.trim()) : Boolean(cfg.apiKey?.trim());
+    if (!hasAccess) continue;
+
+    const exec = resolveProviderExecution(
+      { ...cfg, providerId: pid },
+      { intelligenceMode: INTELLIGENCE_MODES.AUTO, complexity }
+    );
+    const key = `${exec.providerId}:${exec.model}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      queue.push({
+        ...exec,
+        fallbackReason: `Troca automática para ${getProviderMeta(pid).shortName} após limite de cota`,
+      });
+    }
+
+    for (const fbModel of getFallbackModelsForProvider(pid, exec.model)) {
+      const fbKey = `${pid}:${fbModel}`;
+      if (!seen.has(fbKey)) {
+        seen.add(fbKey);
+        queue.push({
+          ...exec,
+          model: fbModel,
+          tier: 'fast',
+          effort: 'low',
+          fallbackReason: `Troca automática para ${getProviderMeta(pid).shortName} (${fbModel})`,
+        });
+      }
+    }
+  }
+
+  return queue;
 }
 
 export async function analyzeScreen({
@@ -186,15 +273,6 @@ export async function analyzeScreen({
     userHint,
   });
 
-  const messages = [
-    {
-      role: 'user',
-      text: userPrompt,
-      imageDataUrl: effectiveImage,
-    },
-  ];
-
-  // Consensus Multi-AI mode (when enabled and not in silent live polling unless user explicitly requested)
   if (intelligenceMode === INTELLIGENCE_MODES.CONSENSUS && mode !== 'live') {
     const slots = getConfiguredConsensusSlots(settings);
     if (slots.length >= 2) {
@@ -202,8 +280,7 @@ export async function analyzeScreen({
         slots,
         settings,
         systemPrompt,
-        userPrompt,
-        messages,
+        messages: [{ role: 'user', text: userPrompt, imageDataUrl: effectiveImage }],
         imageDataUrl: effectiveImage,
         onMeta,
         onDelta,
@@ -212,7 +289,6 @@ export async function analyzeScreen({
         fetchImpl,
       });
     }
-    // Fall back to Smart mode if fewer than 2 AIs are configured
   }
 
   const activeProviderId = settings?.activeProvider || 'openai';
@@ -222,7 +298,10 @@ export async function analyzeScreen({
     : Boolean(providerCfg.apiKey?.trim());
 
   if (!hasKey) {
-    throw new Error('NO_API_KEY: Nenhuma chave de API configurada para o provedor selecionado. Abra Configurações e adicione sua chave (OpenAI, Claude, Gemini ou OpenRouter).');
+    throw new Error(
+      'NO_API_KEY: Nenhuma chave configurada. Você pode usar grátis sem chave com "Chrome IA Local", ' +
+      'ou pegar uma chave gratuita no Google AI Studio (gemini-4-hydrogen) / Groq (console.groq.com).'
+    );
   }
 
   const complexity = classifyComplexity({
@@ -231,13 +310,35 @@ export async function analyzeScreen({
     userFollowUp: userHint,
   });
 
-  const exec = resolveProviderExecution(
+  const primaryExec = resolveProviderExecution(
     { ...providerCfg, providerId: activeProviderId },
     { intelligenceMode, complexity }
   );
 
-  if (onMeta) {
-    onMeta({
+  const candidates = settings?.autoFallbackOn429 === false
+    ? [primaryExec]
+    : buildFallbackExecutionQueue(settings, primaryExec, complexity);
+
+  let lastQuotaError = null;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const exec = candidates[i];
+    const supportsVision = modelSupportsVision(exec.providerId, exec.model);
+    const imgForAttempt = supportsVision ? effectiveImage : null;
+    const messagesForAttempt = [
+      {
+        role: 'user',
+        text: userPrompt,
+        imageDataUrl: imgForAttempt,
+      },
+    ];
+
+    // If falling back to a text-only model when no text was extracted, skip it cleanly
+    if (!imgForAttempt && !effectiveContext?.visibleText && !effectiveContext?.selectedText && !userHint) {
+      continue;
+    }
+
+    const metaPayload = {
       mode: intelligenceMode,
       providerId: exec.providerId,
       providerLabel: getProviderMeta(exec.providerId).shortName,
@@ -245,36 +346,51 @@ export async function analyzeScreen({
       tier: exec.tier,
       effort: exec.effort,
       consensusCount: 1,
-    });
+      fallbackReason: exec.fallbackReason || '',
+    };
+    if (onMeta) onMeta(metaPayload);
+
+    let emittedAnyDelta = false;
+    try {
+      const text = await callModel({
+        providerId: exec.providerId,
+        baseUrl: exec.baseUrl,
+        apiKey: exec.apiKey,
+        model: exec.model,
+        effort: exec.effort,
+        imageDetail: exec.imageDetail,
+        systemPrompt,
+        messages: messagesForAttempt,
+        stream: true,
+        onDelta: (delta, full) => {
+          emittedAnyDelta = true;
+          if (onDelta) onDelta(delta, full);
+        },
+        signal,
+        fetchImpl,
+      });
+
+      return {
+        text,
+        meta: metaPayload,
+        candidates: [],
+      };
+    } catch (err) {
+      if (err?.name === 'AbortError' || emittedAnyDelta) throw err;
+      if (isQuotaOrRateError(err)) {
+        lastQuotaError = err;
+        continue;
+      }
+      throw err;
+    }
   }
 
-  const text = await callModel({
-    providerId: exec.providerId,
-    baseUrl: exec.baseUrl,
-    apiKey: exec.apiKey,
-    model: exec.model,
-    effort: exec.effort,
-    imageDetail: exec.imageDetail,
-    systemPrompt,
-    messages,
-    stream: true,
-    onDelta,
-    signal,
-    fetchImpl,
-  });
-
-  return {
-    text,
-    meta: {
-      providerId: exec.providerId,
-      providerLabel: getProviderMeta(exec.providerId).shortName,
-      model: exec.model,
-      tier: exec.tier,
-      effort: exec.effort,
-      consensusCount: 1,
-    },
-    candidates: [],
-  };
+  throw new ProviderApiError(
+    `ALL_QUOTAS_EXCEEDED: Todas as APIs configuradas atingiram o limite de cota (429). ` +
+    `Ative "Chrome IA Local (Sem API Key)" ou "Groq (Grátis)" / "Gemini 4 Hydrogen" nas configurações. ` +
+    `Detalhe: ${lastQuotaError?.message || ''}`,
+    { status: 429, providerId: activeProviderId, isQuota: true }
+  );
 }
 
 async function runConsensusFlow({
@@ -368,7 +484,6 @@ async function runConsensusFlow({
     };
   }
 
-  // Synthesize via the primary active provider (or first succeeded slot)
   const activeId = settings?.activeProvider;
   const arbiterSlot = slots.find((s) => s.providerId === activeId && succeeded.some((c) => c.id === s.id))
     || slots.find((s) => succeeded.some((c) => c.id === s.id));
