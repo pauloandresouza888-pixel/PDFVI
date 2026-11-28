@@ -30,6 +30,12 @@ export const WHEELBASE_Z = 1.34;
 export const TRACK_X = 0.76;
 
 /** Caixa de clique de cada operação, no espaço do carro. */
+const BENCH_X = 1.42, BENCH_Y = 0.02, BENCH_Z = 2.35;
+
+/** Fallback: se aparecer operação nova sem hot spot definido, a cena não pode quebrar inteira. */
+const PICK_FALLBACK: { pos: [number, number, number]; size: [number, number, number] } =
+  { pos: [0, 0.75, -0.1], size: [0.4, 0.3, 0.4] };
+
 export const PICKS: Record<string, { pos: [number, number, number]; size: [number, number, number] }> = {
   openHood: { pos: [0, 0.93, -1.28], size: [1.3, 0.1, 0.95] },
   rampUp: { pos: [0, 0.1, 0], size: [3.4, 0.14, 4.6] },
@@ -58,6 +64,13 @@ export const PICKS: Record<string, { pos: [number, number, number]; size: [numbe
   unboltMounts: { pos: [0.34, 0.52, -0.2], size: [0.24, 0.22, 0.24] },
   engineOut: { pos: [0, 0.72, -0.1], size: [0.6, 0.5, 0.7] },
   closeBlock: { pos: [0, 0.72, -0.1], size: [0.6, 0.5, 0.7] },
+  /* ---------- serviços no banco de trabalho (motor fora do carro) ---------- */
+  benchDeck: { pos: [BENCH_X, BENCH_Y + 0.34, BENCH_Z], size: [0.44, 0.16, 0.5] },
+  benchRodCaps: { pos: [BENCH_X, BENCH_Y + 0.24, BENCH_Z + 0.1], size: [0.4, 0.14, 0.34] },
+  benchMainCaps: { pos: [BENCH_X, BENCH_Y + 0.16, BENCH_Z - 0.06], size: [0.46, 0.14, 0.3] },
+  benchFlywheel: { pos: [BENCH_X - 0.34, BENCH_Y + 0.3, BENCH_Z], size: [0.16, 0.34, 0.34] },
+  benchSump: { pos: [BENCH_X, BENCH_Y + 0.1, BENCH_Z + 0.02], size: [0.42, 0.14, 0.44] },
+  benchHeadStrip: { pos: [BENCH_X + 0.1, BENCH_Y + 0.52, BENCH_Z - 0.1], size: [0.46, 0.2, 0.36] },
   engineBack: { pos: [0, 0.72, -0.1], size: [0.6, 0.5, 0.7] },
   closeTop: { pos: [0, 1.02, -0.2], size: [0.6, 0.3, 0.6] },
   closeDrivetrain: { pos: [0, 0.4, 0.4], size: [1.0, 0.4, 0.8] },
@@ -70,12 +83,12 @@ export const ENGINE_IN_CAR: [number, number, number] = [0, 0.62, -0.12];
 function Hotspot({ op, state, onPick, enabled }:
   { op: OpDef; state: 'done' | 'ready' | 'blocked'; onPick: (id: string) => void; enabled: boolean }) {
   const [hover, setHover] = useState(false);
-  const pick = PICKS[op.id];
+  const pick = PICKS[op.id] ?? PICK_FALLBACK;
   const ref = useRef<THREE.LineSegments>(null);
   const geo = useMemo(() => {
-    const box = new THREE.BoxGeometry(...pick.size);
+    const box = new THREE.BoxGeometry(...(pick.size ?? [0.4, 0.3, 0.4]));
     return new THREE.EdgesGeometry(box);
-  }, [pick.size]);
+  }, [pick]);
   useFrame((s, dt) => {
     const m = ref.current?.material as THREE.LineBasicMaterial | undefined;
     if (!m) return;
@@ -185,7 +198,7 @@ interface CarProps {
   mode: 'garage' | 'track';
   spin: MutableRefObject<Spin>;
   rpm?: number;
-  opState: (id: string) => 'done' | 'ready' | 'blocked';
+  opState?: (id: string) => 'done' | 'ready' | 'blocked';
   onPick: (id: string) => void;
   runningOp?: string | null;
   wheelSpin?: number;
@@ -495,7 +508,7 @@ export function CarModel(p: CarProps) {
 
       {/* ---------------- hotspots da garagem ---------------- */}
       {p.mode === 'garage' && OPS.map(op => (
-        <Hotspot key={op.id} op={op} state={p.opState(op.id)} onPick={p.onPick}
+        <Hotspot key={op.id} op={op} state={(p.opState ?? (() => 'ready' as const))(op.id)} onPick={p.onPick}
           enabled={!p.runningOp} />
       ))}
     </group>

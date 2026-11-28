@@ -156,5 +156,27 @@ G().resetAll();
 T(G().races === 0 && !G().hasFlag('engineOut') && G().damage === 0, 'resetAll limpou tudo');
 T(Object.keys(G().owned).length === 0, 'e zerou as peças do carro');
 
+/* boot com save corrompido/velho não pode quebrar: rehidratar lixo tem que
+   resultar em estado são (o merge do persist é a única defesa). */
+{
+  const bad = JSON.stringify({
+    state: { cash: 'muitos', tune: null, owned: [1, 2], doneOps: 'x', flags: undefined, damage: NaN, best: 7 },
+    version: 0,
+  });
+  localStorage.setItem('arrancadao3d-v1', bad);
+  const st: any = useGame as any;
+  let threw = '';
+  try { await st.persist?.rehydrate?.(); } catch (e: any) { threw = String(e?.message); }
+  const now = useGame.getState();
+  T(!threw, `reidratar save corrompido não lançou (${threw || 'ok'})`);
+  T(!!st.persist, 'store expõe persist.rehydrate (merge instalado)');
+  T(Number.isFinite(now.cash) && now.cash > 0, `cash sobreviveu são: ${now.cash}`);
+  T(!!now.tune && typeof now.tune === 'object' && 'launchControl' in now.tune, 'tune voltou completo');
+  T(Array.isArray(now.doneOps) && Array.isArray(now.flags), 'doneOps/flags são arrays');
+  T(!Array.isArray(now.owned) && typeof now.owned === 'object', 'owned é objeto');
+  T(Number.isFinite(now.damage) && Number.isFinite(now.tread), `dano/pneu finitos: ${now.damage}/${now.tread}`);
+  useGame.getState().resetAll();
+}
+
 console.log(fail ? `\n${fail} FALHA(S) NA STORE` : '\nstore ok');
 if (fail) process.exit(1);

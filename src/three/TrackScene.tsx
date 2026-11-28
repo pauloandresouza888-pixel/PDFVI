@@ -6,6 +6,7 @@ import { CarModel } from './CarModel';
 import { NightEnv, makeAsphaltTexture, makeAsphaltRough, makeDecalTexture, makeSmokeTexture, damp, useDisposable } from './lib';
 import { bus, stepSim, pushHud } from '@/state/race';
 import { useGame } from '@/state/store';
+import { gfx } from '@/state/quality';
 import type { Spin } from '@/state/spin';
 import { QTR_M, FT } from '@/sim/drag';
 import type { EngineSpec } from '@/sim/types';
@@ -406,7 +407,7 @@ export function TrackScene({ spec, spin, camera }:
       <NightEnv intensity={1} />
       <hemisphereLight args={['#28354d', '#0a0c10', 0.5]} />
       <spotLight position={[-5, 9, -6]} angle={0.95} penumbra={0.9} intensity={150} color="#ffc98a"
-        castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0009} />
+        castShadow={gfx.shadows} shadow-mapSize={gfx.reflect ? [1024, 1024] : [512, 512]} shadow-bias={-0.0009} />
       <spotLight position={[9, 11, -44]} angle={1} penumbra={1} intensity={110} color="#b8d4ff" />
 
       <Strip prepped={ambient.trackMuBase} />

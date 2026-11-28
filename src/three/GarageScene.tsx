@@ -7,6 +7,7 @@ import {
 import { CarModel } from './CarModel';
 import { StudioEnv, makeConcreteTexture, makeDecalTexture, damp, useDisposable } from './lib';
 import { bus } from '@/state/race';
+import { gfx } from '@/state/quality';
 import type { Spin } from '@/state/spin';
 import { useGame } from '@/state/store';
 import { OP_BY_ID } from '@/sim/teardown';
@@ -26,11 +27,15 @@ function Floor() {
   return (
     <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]} receiveShadow>
       <planeGeometry args={[26, 26]} />
-      <MeshReflectorMaterial
-        map={tex} resolution={512} mixBlur={0.5} mixStrength={2.4} blur={[260, 90]}
-        mirror={0.32} depthScale={1.1} minDepthThreshold={0.4} maxDepthThreshold={1.3}
-        color="#4b4f55" metalness={0.36} roughness={0.62}
-      />
+      {gfx.reflect ? (
+        <MeshReflectorMaterial
+          map={tex} resolution={256} mixBlur={0.5} mixStrength={2.4} blur={[180, 60]}
+          mirror={0.32} depthScale={1.1} minDepthThreshold={0.4} maxDepthThreshold={1.3}
+          color="#4b4f55" metalness={0.36} roughness={0.62}
+        />
+      ) : (
+        <meshStandardMaterial map={tex} color="#4b4f55" metalness={0.28} roughness={0.72} />
+      )}
     </mesh>
   );
 }
@@ -316,7 +321,7 @@ export function GarageScene({ spec, spin, rpm, dynoMode }:
       <StudioEnv />
       <ambientLight intensity={0.28} color="#b8c8e0" />
       <spotLight position={[3.4, 6.2, 2.2]} angle={0.75} penumbra={0.7} intensity={62} color="#fff0d8"
-        castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0008} />
+        castShadow={gfx.shadows} shadow-mapSize={gfx.reflect ? [1024, 1024] : [512, 512]} shadow-bias={-0.0008} />
       <spotLight position={[-4.2, 5.4, -2.4]} angle={0.8} penumbra={0.8} intensity={38} color="#cfe0ff" />
       <pointLight position={[1.42, 1.9, 2.35]} intensity={12} color="#ffe1b0" distance={5} />
       <pointLight position={[0, 1.4, -1.4]} intensity={9} color="#9fd0ff" distance={4.5} />
@@ -336,7 +341,10 @@ export function GarageScene({ spec, spin, rpm, dynoMode }:
         onPick={id => { selectOp(id); }}
       />
 
-      <ContactShadows position={[0, 0.012, 0]} opacity={0.62} scale={13} blur={2.4} far={2.4} resolution={512} color="#000" />
+      {gfx.mid && (
+        <ContactShadows position={[0, 0.012, 0]} opacity={0.62} scale={13} blur={2.4} far={2.4}
+          resolution={gfx.reflect ? 512 : 256} color="#000" />
+      )}
       <CameraRig />
 
       {/* painel flutuante: operação selecionada */}

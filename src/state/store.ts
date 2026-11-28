@@ -335,6 +335,36 @@ export const useGame = create<GameState>()(
         flags: s.flags, damage: s.damage, tread: s.tread, paint: s.paint, tune: s.tune,
         classId: s.classId, best: s.best, races: s.races, wins: s.wins, selfService: s.selfService,
       }),
+      /* Save de sessão antiga nunca pode derrubar o boot: valida tipo por tipo e
+         completa o que faltar com o estado inicial. Sem isso um localStorage
+         velho = tela preta no navegador do jogador. */
+      merge: (persisted: unknown, current: unknown): GameState => {
+        const p = (persisted ?? {}) as Record<string, unknown>;
+        const c = current as GameState;
+        const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+        const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+        const str = (v: unknown, d: string) => (typeof v === 'string' ? v : d);
+        const list = <T,>(v: unknown, d: T[]) => (Array.isArray(v) ? (v as T[]) : d);
+        const obj = <T,>(v: unknown, d: T): T =>
+          (v && typeof v === 'object' && !Array.isArray(v) ? ({ ...(d as object), ...(v as object) } as T) : d);
+        return {
+          ...c,
+          cash: num(p.cash, c.cash),
+          damage: num(p.damage, c.damage),
+          tread: num(p.tread, c.tread),
+          races: num(p.races, c.races),
+          wins: num(p.wins, c.wins),
+          paint: str(p.paint, c.paint),
+          classId: str(p.classId, c.classId),
+          selfService: bool(p.selfService, c.selfService),
+          owned: obj(p.owned, c.owned),
+          tune: obj(p.tune, c.tune),
+          best: obj(p.best, c.best),
+          inventory: list(p.inventory, c.inventory),
+          doneOps: list(p.doneOps, c.doneOps),
+          flags: list(p.flags, c.flags),
+        };
+      },
     },
   ),
 );

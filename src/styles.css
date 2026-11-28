@@ -390,3 +390,47 @@ kbd {
   animation: spinchip .5s steps(2, end) infinite;
 }
 @keyframes spinchip { 50% { background: #e0560a; } }
+
+/* ============ qualidade + borda de erro da cena ============ */
+.crashbox {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 26px; text-align: center;
+  background: radial-gradient(60% 60% at 50% 40%, #101720 0%, #06080b 100%);
+}
+.crashbox h3 { margin: 0; font-size: 17px; letter-spacing: .04em; color: #ffdc7a; }
+.crashbox p { margin: 0; max-width: 560px; font-size: 12.5px; line-height: 1.5; }
+.crashbox p.mono { font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; color: #ff9a9a; text-align: left; }
+.crashbox p.dim { color: var(--dim, #8a94a3); }
+.crashbox button {
+  margin-top: 6px; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid #2b3542; background: #131a24; color: #dfe6ef; font: inherit; font-size: 12px;
+}
+.crashbox button:hover { border-color: #46576b; background: #18212d; }
+
+.gfxbox { display: flex; align-items: center; gap: 4px; }
+.gfxbox button {
+  padding: 4px 8px; border-radius: 7px; cursor: pointer; font-size: 10.5px; letter-spacing: .06em;
+  text-transform: uppercase; border: 1px solid #222b36; background: #0f141b; color: #7d8794;
+}
+.gfxbox button.on { color: #061019; background: #4fd6ff; border-color: #4fd6ff; font-weight: 700; }
+.gfxbox .glinfo { font-size: 9.5px; color: #5b6472; max-width: 190px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1080px) { .gfxbox .glinfo { display: none; } }
+
+.darkbox {
+  position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 6;
+  display: flex; flex-direction: column; gap: 6px; align-items: center;
+  padding: 10px 14px; border-radius: 11px; font-size: 12px; max-width: 460px; text-align: center;
+  background: rgba(12, 16, 22, .92); border: 1px solid #5a3a1c; color: #ffd7a8;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .5);
+}
+.darkbox b { color: #ffb457; letter-spacing: .02em; }
+.darkbox span { color: #93a0b0; }
+.darkbox .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.darkbox button {
+  padding: 5px 10px; border-radius: 7px; cursor: pointer; font-size: 11.5px; font-family: inherit;
+  border: 1px solid #2b3542; background: #161e28; color: #e2e9f2;
+}
+.darkbox button:hover { border-color: #46576b; background: #1c2632; }
+.darkbox button.ghost { background: transparent; color: #7f8b99; }

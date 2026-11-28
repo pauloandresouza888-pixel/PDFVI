@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { AdaptiveDpr, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
@@ -10,6 +10,8 @@ import type { Spin } from './state/spin';
 import { CAR_CLASSES } from '@/sim/drag';
 import { engineAudio } from './audio/engineAudio';
 import { PAINTS } from './sim/parts';
+import { gfx, gfxInfo, useGfx, type GfxMode } from './state/quality';
+import { SelfCheck, type ProbeResult } from './three/SelfCheck';
 import { Shop } from './ui/Shop';
 import { GaragePanel, SpecCard } from './ui/GaragePanel';
 import { DynoPanel } from './ui/DynoPanel';
@@ -62,6 +64,7 @@ function TopBar() {
             onClick={() => setMode(m.id)}>{m.label}</button>
         ))}
       </nav>
+      <QualitySwitch />
       <div className="paintbox" title="cor da pintura">
         {PAINTS.map(p => (
           <button key={p.id} className={paint === p.id ? 'on' : ''} style={{ background: p.hex }}
@@ -235,6 +238,146 @@ function Scene({ spin }: { spin: React.MutableRefObject<Spin> }) {
   );
 }
 
+/* ============================================================
+   Borda de erro da cena. Sem isso, qualquer exceção dentro do
+   Canvas derrubava a árvore React inteira e sobrava só um
+   retângulo preto sem explicação nenhuma.
+   ============================================================ */
+abstract class Bound extends Component<{ children: ReactNode; onFail?: (m: string) => void }, { err: Error | null }> {
+  override state = { err: null as Error | null };
+  override render(): ReactNode { return null; }
+}
+class SceneGuard extends Bound {
+  static getDerivedStateFromError(err: Error) { return { err }; }
+  override componentDidCatch(err: Error) { this.props.onFail?.(err.message); }
+  override render() {
+    if (this.state.err) {
+      return (
+        <div className="crashbox">
+          <h3>A cena 3D quebrou</h3>
+          <p className="mono">{String(this.state.err.message).slice(0, 400)}</p>
+          <p className="dim">Isso é bug do jogo, não do seu carro. O resto da interface continua funcionando —
+            dá pra ajustar mapa e peças mesmo sem a cena.</p>
+          <button onClick={() => this.setState({ err: null })}>tentar de novo</button>
+        </div>
+      );
+    }
+    return this.props.children as any;
+  }
+}
+
+function QualitySwitch() {
+  const { info, set, mode } = useGfx();
+  const modes: GfxMode[] = ['baixa', 'media', 'alta'];
+  return (
+    <div className="gfxbox" title={`GPU: ${info.renderer}`}>
+      {modes.map(m => (
+        <button key={m} className={mode === m ? 'on' : ''} onClick={() => set(m)}>{m}</button>
+      ))}
+      <span className="glinfo">{info.ok ? `${info.webgl2 ? 'WebGL2' : 'WebGL1'} · ${info.renderer.slice(0, 26)}` : 'SEM WebGL'}</span>
+    </div>
+  );
+}
+
+function Stage({ spin }: { spin: React.MutableRefObject<Spin> }) {
+  const info = gfxInfo();
+  const [boot, setBoot] = useState(0);
+  const pushLog = useGame(s2 => s2.pushLog);
+  const [live, setLive] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [probe, setProbe] = useState<ProbeResult | null>(null);
+  useEffect(() => {
+    setLive(false);
+    setProbe(null);
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, [boot]);
+  const setMode = useGfx().set;
+  const dark = !!probe && probe.mean >= 0 && probe.mean < 3.5;
+  const onProbe = (r: ProbeResult) => {
+    setProbe(r);
+    setSlow(false);
+    if (r.mean < 0) pushLog(`Sonda do canvas falhou: ${r.err}`, 'warn');
+    else if (r.mean < 3.5) pushLog(`Canvas pintando preto (média ${r.mean.toFixed(1)}/${r.w}×${r.h}). Tenta outro nível de gráfico.`, 'bad');
+    else pushLog(`Cena viva: ${r.w}×${r.h}, brilho ${r.mean.toFixed(1)}.`, 'good');
+  };
+  useEffect(() => {
+    const on = (e: ErrorEvent) => pushLog(`Erro de tela: ${e.message}`, 'bad');
+    window.addEventListener('error', on as any);
+    return () => window.removeEventListener('error', on as any);
+  }, [pushLog]);
+  if (!info.ok) {
+    return (
+      <div className="crashbox">
+        <h3>Sem WebGL nesta janela</h3>
+        <p className="dim">O jogo precisa de WebGL pra desenhar a garagem e a pista.
+          O navegador informou: <b className="mono">{info.renderer}</b>.
+          Abra o endereço em uma aba normal do navegador (ou habilite aceleração de hardware)
+          — o Dyno e a Loja continuam funcionando aqui.</p>
+        <button onClick={() => setBoot(boot + 1)}>tentar de novo</button>
+      </div>
+    );
+  }
+  const high = gfx.post && gfx.high;
+  return (
+    <SceneGuard onFail={m => pushLog(`Cena: ${m}`, 'bad')}>
+      {live && dark && (
+        <div className="darkbox">
+          <b>A cena está pintando preto.</b>
+          <span>Brilho médio do quadro: {probe?.mean.toFixed(2)} · quadro {probe?.w}×{probe?.h}</span>
+          <span className="row">
+            <button onClick={() => setMode(gfx.mode === 'baixa' ? 'media' : 'alta')}>
+              subir pra modo {gfx.mode === 'baixa' ? 'média' : 'alta'}
+            </button>
+            <button onClick={() => setBoot(boot + 1)}>recarregar a cena</button>
+            <button className="ghost" onClick={() => setProbe({ ...probe!, mean: 99 })}>é engano, esconder</button>
+          </span>
+        </div>
+      )}
+      {!live && (
+        <div className="crashbox">
+          <h3>{slow ? 'A cena está demorando' : 'Montando a garagem 3D…'}</h3>
+          <p className="dim mono">{info.renderer}</p>
+          {slow && (
+            <p className="dim">Se você está vendo isto, o WebGL abriu mas o primeiro frame ainda não saiu.
+              Tenta o modo <b>baixa</b> na barra de cima (desliga reflexo, bloom e shadow map) ou recarrega a página.</p>
+          )}
+        </div>
+      )}
+      <Canvas
+        key={`gfx-${gfx.mode}-${boot}`}
+        onCreated={({ gl }) => { gl.setClearColor('#07090d'); setLive(true); setSlow(false); }}
+        shadows={gfx.shadows}
+        dpr={gfx.dpr}
+        gl={{
+          antialias: gfx.mode !== 'baixa', powerPreference: 'high-performance', alpha: false,
+          // sem GPU, float render target é o que costuma estourar o compositor
+          failIfMajorPerformanceCaveat: false,
+          // preserveDrawingBuffer só no modo leve: é o que permite a sonda de pixels
+          preserveDrawingBuffer: !gfx.high,
+        }}
+        camera={{ position: [3.6, 2.1, 4.4], fov: 42, near: 0.08, far: 900 }}
+        performance={{ min: 0.5 }}
+      >
+        <color attach="background" args={['#07090d']} />
+        <SelfCheck enabled={!gfx.high && live} onResult={onProbe} />
+        <fog attach="fog" args={['#07090d', 16, 96]} />
+        <Suspense fallback={null}>
+          <Scene spin={spin} />
+          {high && <Preload all />}
+        </Suspense>
+        {high && <AdaptiveDpr pixelated />}
+        {high && (
+          <EffectComposer multisampling={2}>
+            <Bloom intensity={0.6} luminanceThreshold={0.74} luminanceSmoothing={0.22} mipmapBlur radius={0.7} />
+            <Vignette offset={0.26} darkness={0.7} />
+          </EffectComposer>
+        )}
+      </Canvas>
+    </SceneGuard>
+  );
+}
+
 export default function App() {
   const mode = useGame(s => s.mode) as 'garage' | 'shop' | 'dyno' | 'track';
   const spin = useRef<Spin>({ angle: 0 });
@@ -244,23 +387,7 @@ export default function App() {
     <div className={`app mode-${mode}`}>
       <TopBar />
       <div className="stage">
-        <Canvas
-          shadows
-          dpr={[1, 1.7]}
-          gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
-          camera={{ position: [3.6, 2.1, 4.4], fov: 42, near: 0.08, far: 900 }}
-          performance={{ min: 0.5 }}
-        >
-          <Suspense fallback={null}>
-            <Scene spin={spin} />
-            <Preload all />
-          </Suspense>
-          <AdaptiveDpr pixelated />
-          <EffectComposer multisampling={4}>
-            <Bloom intensity={0.6} luminanceThreshold={0.74} luminanceSmoothing={0.22} mipmapBlur radius={0.7} />
-            <Vignette offset={0.26} darkness={0.7} />
-          </EffectComposer>
-        </Canvas>
+        <Stage spin={spin} />
         <Panels />
       </div>
       <footer className="footbar">
