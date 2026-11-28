@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useGame, specWithHealth } from '@/state/store';
 import { OPS, OP_BY_ID } from '@/sim/teardown';
 import { PART_BY_ID } from '@/sim/parts';
-import { Section, Btn, Bar, Stat, brl } from './bits';
+import { Section, Btn, Bar, Stat, Slider, brl } from './bits';
 import { modLines, RequirementChips } from './Shop';
 
 const GROUPS: { key: string; title: string; blurb: string }[] = [
@@ -32,12 +32,31 @@ export function GaragePanel() {
   const tread = useGame(s => s.tread);
   const cash = useGame(s => s.cash);
   const repair = useGame(s => s.repairEngine);
+  const explode = useGame(s => s.explode);
+  const setExplode = useGame(s => s.setExplode);
+  const turn = useGame(s => s.turntable);
+  const setTurn = useGame(s => s.setTurntable);
+  const setSel = useGame(s => s.selectOp);
 
   const readyToInstall = inventory.map(id => PART_BY_ID.get(id)!).filter(p => p && canAccess(p.access));
   const installed = Object.values(owned).filter(Boolean).map(id => PART_BY_ID.get(id!)).filter(Boolean) as any[];
 
   return (
     <div className="side">
+      <Section title="Como mexer" right={<span className="hint">arraste · role · clique</span>}>
+        <div className="viewrow">
+          <Slider label="vista explodida" min={0} max={100} step={1} value={Math.round(explode * 100)}
+            onChange={v => setExplode(v / 100)} unit="%" digits={0} />
+          <div className="viewbtns">
+            <button className={turn ? 'on' : ''} onClick={() => setTurn(!turn)}>girar sozinho</button>
+            <button onClick={() => { setExplode(0); setSel(null); }}>montar tudo</button>
+          </div>
+        </div>
+        <p className="lead dim">
+          Com o mouse solto no 3D: <b>arrastar</b> gira o carro, <b>scroll</b> aproxima, <b>clicar</b> na caixa
+          azul seleciona a operação. A câmera para de se mover assim que você encosta nela.
+        </p>
+      </Section>
       <Section title="Ordem de serviço" right={<span className="hint">{doneOps.length} operações feitas</span>}>
         <p className="lead">
           Clique numa peça do carro (caixa azul brilhando) ou na lista. A ordem importa:

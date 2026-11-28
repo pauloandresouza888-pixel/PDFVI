@@ -246,13 +246,34 @@ function Dyno({ active, rpm }: { active: boolean; rpm: number }) {
   );
 }
 
+export const GARAGE_SHOTS: Record<string, { pos: [number, number, number]; tgt: [number, number, number]; label: string }> = {
+  '3quatro': { pos: [3.5, 2.0, 4.3], tgt: [0, 0.72, 0], label: '3/4' },
+  frente:   { pos: [0.2, 1.35, -5.0], tgt: [0, 0.7, -0.4], label: 'frente' },
+  lateral:  { pos: [5.6, 1.15, 0.1], tgt: [0, 0.62, 0], label: 'lateral' },
+  motor:    { pos: [1.5, 1.55, -1.6], tgt: [0, 0.95, -0.35], label: 'motor' },
+  banco:    { pos: [2.6, 1.15, 3.4], tgt: [1.42, 0.35, 2.35], label: 'bancada' },
+  rodas:    { pos: [-2.6, 0.62, -2.5], tgt: [0.5, 0.34, -1.34], label: 'rodas' },
+  sobeCarro:{ pos: [0.05, 4.6, 0.35], tgt: [0, 0.4, 0], label: 'de cima' },
+};
+
+/**
+ * A câmera só faz homing quando alguém PEDE (operação selecionada, preset,
+ * operação em execução). Enquanto o jogador arrasta, ela fica parada —
+ * senão o OrbitControls é sobrescrito todo frame e parece que o jogo
+ * "não deixa mexer no carro".
+ */
 function CameraRig() {
   const { camera } = useThree();
   const sel = useGame(s => s.selectedOp);
   const flags = useGame(s => s.flags);
+  const running = useGame(s => s.runningOp?.id ?? null);
+  const shot = useGame(s => s.camShot);
+  const turntable = useGame(s => s.turntable);
   const controls = useRef<any>(null);
   const wantPos = useRef(new THREE.Vector3(3.6, 2.1, 4.2));
   const wantTgt = useRef(new THREE.Vector3(0, 0.75, 0));
+  const homing = useRef(true);
+  const grabbing = useRef(false);
 
   useEffect(() => {
     const op = sel ? OP_BY_ID.get(sel) : null;
@@ -266,27 +287,38 @@ function CameraRig() {
         wantTgt.current.y + dist * 0.6,
         wantTgt.current.z + dist * 0.9,
       );
-    } else {
-      wantTgt.current.set(0, 0.72, 0);
-      wantPos.current.set(3.5, 2.0, 4.3);
+      homing.current = true;
+    } else if (shot && GARAGE_SHOTS[shot]) {
+      const p = GARAGE_SHOTS[shot];
+      wantPos.current.set(...p.pos);
+      wantTgt.current.set(...p.tgt);
+      homing.current = true;
     }
-  }, [sel, flags]);
+  }, [sel, shot, flags]);
+
+  // operação começando: enquadra sozinha uma vez, depois devolve o mouse pro jogador
+  useEffect(() => { if (running) homing.current = true; }, [running]);
 
   useFrame((_, dt) => {
+    const c = controls.current;
+    if (!homing.current || grabbing.current) return;
     const d = Math.min(dt, 1 / 20);
-    camera.position.x = damp(camera.position.x, wantPos.current.x, 3.4, d);
-    camera.position.y = damp(camera.position.y, wantPos.current.y, 3.4, d);
-    camera.position.z = damp(camera.position.z, wantPos.current.z, 3.4, d);
-    if (controls.current) {
-      controls.current.target.lerp(wantTgt.current, 1 - Math.exp(-3.4 * d));
-      controls.current.update();
-    }
+    const k = 1 - Math.exp(-3.4 * d);
+    camera.position.x += (wantPos.current.x - camera.position.x) * k;
+    camera.position.y += (wantPos.current.y - camera.position.y) * k;
+    camera.position.z += (wantPos.current.z - camera.position.z) * k;
+    c?.target?.lerp(wantTgt.current, k);
+    c?.update?.();
+    if (camera.position.distanceTo(wantPos.current) < 0.02) homing.current = false;
   });
 
   return (
     <OrbitControls
       ref={controls} makeDefault enablePan={false} enableDamping dampingFactor={0.09}
-      minDistance={0.6} maxDistance={12} maxPolarAngle={1.52} minPolarAngle={0.12}
+      autoRotate={turntable && !grabbing.current} autoRotateSpeed={0.55}
+      minDistance={0.45} maxDistance={14} maxPolarAngle={1.53} minPolarAngle={0.06}
+      onStart={() => { grabbing.current = true; homing.current = false; }}
+      onEnd={() => { grabbing.current = false; }}
     />
   );
 }
@@ -303,6 +335,7 @@ export function GarageScene({ spec, spin, rpm, dynoMode }:
   const selectOp = useGame(s => s.selectOp);
   const startOp = useGame(s => s.startOp);
   const opState = useGame(s => s.opState);
+  const explode = useGame(s => s.explode);
 
   const paintDef = useMemo(() => {
     const P = [
@@ -336,7 +369,7 @@ export function GarageScene({ spec, spin, rpm, dynoMode }:
       <CarModel
         spec={spec} flags={flags} owned={owned} paintHex={paintDef.hex}
         paintMetal={paintDef.m} paintRough={paintDef.r}
-        mode="garage" spin={spin} rpm={rpm} opState={opState}
+        mode="garage" spin={spin} rpm={rpm} opState={opState} explode={explode}
         runningOp={runningOp?.id ?? null}
         onPick={id => { selectOp(id); }}
       />

@@ -28,6 +28,7 @@ interface Props {
   rpm?: number;
   onBench?: boolean;
   slow?: number;
+  explode?: number;
 }
 
 function Bolts({ count, radius, y = 0, size = 0.009, color = '#7e858f' }:
@@ -91,7 +92,10 @@ function Piston({ i, spin, show, compact = false }:
   );
 }
 
-export function EngineAssembly({ spec, flags, owned, spin, rpm = 0, onBench = false, slow = 1 }: Props) {
+export function EngineAssembly({ spec, flags, owned, spin, rpm = 0, onBench = false, slow = 1, explode = 0 }: Props) {
+  /* Vista explodida: cada subsystem sai do lugar na mesma proporção. Serve pra
+     ENXERGAR o que a lista de operações fala — pistão, comando, turbo, volante. */
+  const ex = Math.max(0, Math.min(1, explode));
   const crankRef = useRef<THREE.Group>(null);
   const camRef = useRef<THREE.Group>(null);
   const turboRef = useRef<THREE.Group>(null);
@@ -170,7 +174,7 @@ export function EngineAssembly({ spec, flags, owned, spin, rpm = 0, onBench = fa
         ))}
         {/* cárter */}
         {!sumpOpen ? (
-          <group>
+          <group position={[0, -0.11 * ex, 0]}>
             <RoundedBox args={[0.34, 0.13, 0.4]} radius={0.018} smoothness={2} position={[0, -0.19, 0.01]}>
               <meshStandardMaterial {...MAT.castAlu} color="#767e88" />
             </RoundedBox>
@@ -220,7 +224,7 @@ export function EngineAssembly({ spec, flags, owned, spin, rpm = 0, onBench = fa
 
       {/* ---------------- cabeçote ---------------- */}
       {!headOff ? (
-        <group position={[0, 0.225, 0]}>
+        <group position={[0, 0.225 + 0.2 * ex, 0.02 * ex]}>
           <RoundedBox args={[0.35, 0.115, 0.42]} radius={0.014} smoothness={2}>
             <meshStandardMaterial color="#a7aeb8" metalness={0.72} roughness={0.48} />
           </RoundedBox>
@@ -324,7 +328,7 @@ export function EngineAssembly({ spec, flags, owned, spin, rpm = 0, onBench = fa
 
       {/* ---------------- admissão ---------------- */}
       {!intakeOff && (
-        <group position={[0, 0.36, 0.13]}>
+        <group position={[0, 0.36 + 0.36 * ex, 0.13 + 0.2 * ex]}>
           <RoundedBox args={[0.3, 0.075, 0.12]} radius={0.03} smoothness={3}>
             <meshStandardMaterial color="#2f343c" metalness={0.35} roughness={0.54} />
           </RoundedBox>
@@ -381,7 +385,7 @@ export function EngineAssembly({ spec, flags, owned, spin, rpm = 0, onBench = fa
 
       {/* ---------------- escapamento / turbo ---------------- */}
       {!headerOff ? (
-        <group position={[0, 0.175, -0.14]}>
+        <group position={[0, 0.175 + 0.12 * ex, -0.14 - 0.28 * ex]}>
           {PISTON_X.map((_, i) => (
             <mesh key={i} geometry={headerGeos[i]}>
               <meshStandardMaterial color={owned.header ? '#b5651d' : '#59606a'}
@@ -435,7 +439,7 @@ export function EngineAssembly({ spec, flags, owned, spin, rpm = 0, onBench = fa
       )}
 
       {/* ---------------- frente: polias, correia, alternador ---------------- */}
-      <group position={[0, 0.02, -0.25]}>
+      <group position={[0, 0.02 + 0.04 * ex, -0.25 - 0.24 * ex]}>
         <mesh rotation-x={Math.PI / 2} position={[0, -0.08, 0]}>
           <cylinderGeometry args={[0.052, 0.052, 0.024, 22]} />
           <meshStandardMaterial color="#3d434b" metalness={0.6} roughness={0.48} />
@@ -466,7 +470,7 @@ export function EngineAssembly({ spec, flags, owned, spin, rpm = 0, onBench = fa
 
       {/* ---------------- volante / embreagem / sino ---------------- */}
       {!flyOut && (
-        <group position={[0, -0.06, 0.252]}>
+        <group position={[0, -0.06 - 0.02 * ex, 0.252 + 0.3 * ex]}>
           <mesh rotation-x={Math.PI / 2}>
             <cylinderGeometry args={[0.115, 0.115, 0.026, 26]} />
             <meshStandardMaterial color={owned.flywheel ? '#b8712a' : '#6d747e'}

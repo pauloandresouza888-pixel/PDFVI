@@ -16,6 +16,7 @@ import { Shop } from './ui/Shop';
 import { GaragePanel, SpecCard } from './ui/GaragePanel';
 import { DynoPanel } from './ui/DynoPanel';
 import { TrackHUD } from './ui/TrackHUD';
+import { GARAGE_SHOTS } from './three/GarageScene';
 
 /* ============================================================
    APP. Uma rAF única (fora do Canvas) cuida de:
@@ -141,6 +142,8 @@ function useGameLoops(spin: React.MutableRefObject<Spin>) {
           } else if (useRace.getState().phase === 'idle') stageTree();
         }
       }
+      if (k === 'h') st.togglePanels();
+      if (k === 'g' && st.mode !== 'track') st.setTurntable(!st.turntable);
       if (k === 'escape') st.selectOp(null);
       bus.keys.add(k);
     };
@@ -216,14 +219,42 @@ function useGameLoops(spin: React.MutableRefObject<Spin>) {
 
 function Panels() {
   const mode = useGame(s => s.mode);
+  const show = useGame(s => s.showPanels);
+  const toggle = useGame(s => s.togglePanels);
+  const shot = useGame(s => s.camShot);
+  const setShot = useGame(s => s.setCamShot);
+  const turn = useGame(s => s.turntable);
+  const setTurn = useGame(s => s.setTurntable);
+  const viewOnly = mode === 'garage' || mode === 'dyno';
   return (
-    <div className={`panels panels-${mode}`}>
-      {mode === 'garage' && (<><GaragePanel /><SpecCard /></>)}
-      {mode === 'shop' && <Shop />}
-      {mode === 'dyno' && (<><DynoPanel /><SpecCard /></>)}
-      {mode === 'track' && <TrackHUD />}
-    </div>
+    <>
+      <div className={`panels panels-${mode}${show ? '' : ' bare'}`}>
+        {mode === 'garage' && (<>{show && <GaragePanel />}{show && <SpecCard />}</>)}
+        {mode === 'shop' && (show ? <Shop /> : <Minisnap label="loja" onOpen={toggle} />)}
+        {mode === 'dyno' && (<>{show && <DynoPanel />}{show && <SpecCard />}</>)}
+        {mode === 'track' && <TrackHUD />}
+      </div>
+      {/* atalhos de câmera: o carro fica no centro e você gira com o mouse */}
+      {viewOnly && (
+        <div className="shotbar">
+          {Object.entries(GARAGE_SHOTS).map(([id, v]) => (
+            <button key={id} className={shot === id ? 'on' : ''} title={v.label}
+              onClick={() => setShot(shot === id ? null : id)}>{v.label}</button>
+          ))}
+          <button className={turn ? 'on' : ''} title="girando sozinho (tecla G)"
+            onClick={() => setTurn(!turn)}>girar</button>
+          <button className={show ? '' : 'on'} title="esconder/mostrar painéis (tecla H)"
+            onClick={toggle}>{show ? 'só o carro' : 'painéis'}</button>
+        </div>
+      )}
+      {!show && viewOnly && <Minisnap label="voltar aos painéis" onOpen={toggle} />}
+    </>
   );
+}
+
+/** quando os painéis estão escondidos, sobra uma alça pra voltar */
+function Minisnap({ label, onOpen }: { label: string; onOpen: () => void }) {
+  return <button className={`minisnap ${useGame.getState().mode}`} onClick={onOpen}>{label}</button>;
 }
 
 function Scene({ spin }: { spin: React.MutableRefObject<Spin> }) {
@@ -391,9 +422,13 @@ export default function App() {
         <Panels />
       </div>
       <footer className="footbar">
-        <span><kbd>W</kbd> acelerador · <kbd>S</kbd> freio · <kbd>B</kbd> queima · <kbd>espaço</kbd> troca ·
-          <kbd>T</kbd> transbrake · <kbd>N</kbd> óxido · <kbd>R</kbd> acelerar na garagem · <kbd>Enter</kbd> executar ·
-          <kbd>C</kbd> câmera</span>
+        <span>
+          <b className="k3d">no 3D</b> arrastar = girar o carro · <kbd>scroll</kbd> zoom · clicar na caixa azul = operação ·
+          <kbd>H</kbd> só o carro · <kbd>G</kbd> girar sozinho &nbsp;·&nbsp;
+          <b className="k3d">na pista</b> <kbd>W</kbd> acelerador · <kbd>S</kbd> freio · <kbd>B</kbd> queima ·
+          <kbd>espaço</kbd> troca · <kbd>T</kbd> transbrake · <kbd>N</kbd> óxido · <kbd>Shift</kbd> embreagem ·
+          <kbd>Enter</kbd> executar · <kbd>C</kbd> câmera
+        </span>
       </footer>
     </div>
   );

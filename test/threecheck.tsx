@@ -287,6 +287,39 @@ function guardchecks() {
   T(!!got && Number.isFinite(got.mean), `sonda devolveu leitura: ${JSON.stringify(got).slice(0, 90)}`);
   void m;
 }
+/* ---------- VITRINE: o carro tem que estar visível e mexível ----------
+   - garagem com explode no máximo + preset de câmera + turntable
+   - a câmera não pode continuar fazendo homing depois que o usuário pega o mouse
+   - o App não pode montar os painéis quando 'só o carro' está ligado */
+{
+  useGame.getState().setExplode(1);
+  useGame.getState().setCamShot('motor');
+  useGame.getState().setTurntable(true);
+  srcOf('GarageScene', 'Garagem · vista explodida');
+  const m = await mount('Garagem · vista explodida + preset + girar',
+    React.createElement(GarageScene, { spec: specFulled, spin, rpm: 900, dynoMode: false }), 6);
+  T(m.n > 700, `explode=1 mantém a cena densa (${m.n} objetos)`);
+  useGame.getState().setExplode(0);
+  useGame.getState().setCamShot(null);
+  useGame.getState().setTurntable(false);
+
+  const gs = fs.readFileSync(path.resolve('src/three/GarageScene.tsx'), 'utf8');
+  T(/onStart=\{\(\) => \{ grabbing\.current = true; homing\.current = false; \}\}/.test(gs),
+    'orbit do usuário cancela o homing (dá pra girar o carro)');
+  T(/autoRotate=\{turntable/.test(gs), 'turntable ligado no OrbitControls');
+  T(/maxDistance=\{14\}/.test(gs), 'zoom liberado até longe');
+  const app = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  T(app.includes('show && <GaragePanel />') && app.includes("show ? '' : ' bare'"),
+    "'só o carro' desmonta as docas");
+  const css = fs.readFileSync(path.resolve('src/styles.css'), 'utf8');
+  T(/grid-template-columns: minmax\(286px, 24vw\) 1fr minmax\(228px, 19vw\)/.test(css),
+    'coluna do meio fica livre (viewport no meio, não atrás de painel)');
+  T(/max-height: 40vh/.test(css), 'no estreito a UI vira folha embaixo do carro');
+  T(/\.panels-shop > \.panel \.*/.test(css) && /width: min\(720px, 50vw\)/.test(css),
+    'loja é uma gaveta à direita, não a tela inteira');
+  T(/\.panels > \* \{ pointer-events: auto; \}/.test(css),
+    'docas continuam clicáveis (HUD da pista não fica surdo)');
+}
 guardchecks();
 
 /* ---------- BOOT REAL: monta o <App/> inteiro no DOM fake, do mesmo jeito

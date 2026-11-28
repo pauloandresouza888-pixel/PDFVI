@@ -199,6 +199,8 @@ interface CarProps {
   spin: MutableRefObject<Spin>;
   rpm?: number;
   opState?: (id: string) => 'done' | 'ready' | 'blocked';
+  /** 0..1 — abre o carro em camadas (capô, rodas, motor) */
+  explode?: number;
   onPick: (id: string) => void;
   runningOp?: string | null;
   wheelSpin?: number;
@@ -224,6 +226,8 @@ export function CarModel(p: CarProps) {
   const onLift = p.flags.includes('onLift');
   const stripped = p.flags.includes('cabinOut');
   const r = p.spec.tireRadiusM, w = p.spec.tireWidthM + 0.06;
+  const ex = Math.max(0, Math.min(1, p.explode ?? 0));
+  const exW = 0.3 * ex, exH = 0.16 * ex;
 
   useFrame((_, dt) => {
     const d = Math.min(dt, 1 / 20);
@@ -261,7 +265,7 @@ export function CarModel(p: CarProps) {
       </group>
 
       {/* capô articulável */}
-      <group ref={hood} position={[0, 0.9, -0.78]}>
+      <group ref={hood} position={[0, 0.9 + exH, -0.78 - 0.05 * ex]}>
         <mesh position={[0, 0.012, -0.5]} castShadow>
           <boxGeometry args={[1.46, 0.05, 1.0]} />
           <PaintMaterial hex={p.paintHex} metalness={p.paintMetal ?? 0.9} roughness={0.2} />
@@ -440,23 +444,23 @@ export function CarModel(p: CarProps) {
       )}
 
       {/* ---------------- rodas ---------------- */}
-      <Wheel position={[-TRACK_X, r, -WHEELBASE_Z]} r={r} w={w} accent={p.paintHex}
+      <Wheel position={[-TRACK_X - exW, r, -WHEELBASE_Z - 0.06 * ex]} r={r} w={w} accent={p.paintHex}
         spinning={p.wheelSpin ?? (p.mode === 'track' ? p.groundSpin! / r : undefined)} off={wheelsFOff}
         brakeGlow={p.brakeGlow} alloy={!!p.owned.wheels} />
-      <Wheel position={[TRACK_X, r, -WHEELBASE_Z]} r={r} w={w} accent={p.paintHex}
+      <Wheel position={[TRACK_X + exW, r, -WHEELBASE_Z - 0.06 * ex]} r={r} w={w} accent={p.paintHex}
         spinning={p.wheelSpin ?? (p.mode === 'track' ? p.groundSpin! / r : undefined)} off={wheelsFOff}
         brakeGlow={p.brakeGlow} alloy={!!p.owned.wheels} />
-      <Wheel position={[-TRACK_X, r, WHEELBASE_Z]} r={r} w={w} accent={p.paintHex}
+      <Wheel position={[-TRACK_X - exW, r, WHEELBASE_Z + 0.06 * ex]} r={r} w={w} accent={p.paintHex}
         spinning={p.mode === 'track' ? (p.groundSpin ?? 0) / r : undefined} off={wheelsROff}
         brakeGlow={p.brakeGlow} alloy={!!p.owned.wheels} />
-      <Wheel position={[TRACK_X, r, WHEELBASE_Z]} r={r} w={w} accent={p.paintHex}
+      <Wheel position={[TRACK_X + exW, r, WHEELBASE_Z + 0.06 * ex]} r={r} w={w} accent={p.paintHex}
         spinning={p.mode === 'track' ? (p.groundSpin ?? 0) / r : undefined} off={wheelsROff}
         brakeGlow={p.brakeGlow} alloy={!!p.owned.wheels} />
 
       {/* ---------------- motor ---------------- */}
-      <group ref={engine} position={ENGINE_IN_CAR}>
+      <group ref={engine} position={[ENGINE_IN_CAR[0], ENGINE_IN_CAR[1] + 0.06 * ex, ENGINE_IN_CAR[2]]}>
         <EngineAssembly spec={p.spec} flags={p.flags} owned={p.owned} spin={p.spin}
-          rpm={p.rpm} onBench={engineOut} />
+          rpm={p.rpm} onBench={engineOut} explode={ex} />
       </group>
 
       {/* câmbio embaixo */}

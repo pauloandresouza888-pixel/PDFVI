@@ -41,6 +41,16 @@ interface GameState {
   mode: Mode;
   camera: 'chase' | 'hood' | 'trackside' | 'free';
   setCamera: (c: 'chase' | 'hood' | 'trackside' | 'free') => void;
+
+  /* --- enquadramento da garagem: o 3D é o prato principal --- */
+  showPanels: boolean;
+  turntable: boolean;
+  explode: number;
+  camShot: string | null;
+  togglePanels: () => void;
+  setTurntable: (v: boolean) => void;
+  setExplode: (v: number) => void;
+  setCamShot: (v: string | null) => void;
   selectedOp: string | null;
   runningOp: { id: string; t: number; dur: number } | null;
   tune: Tune;
@@ -119,6 +129,14 @@ export const useGame = create<GameState>()(
       mode: 'garage',
       camera: 'chase',
       setCamera: c => set({ camera: c }),
+      showPanels: true,
+      turntable: false,
+      explode: 0,
+      camShot: null,
+      togglePanels: () => set(v => ({ showPanels: !v.showPanels })),
+      setTurntable: v => set({ turntable: v }),
+      setExplode: v => set({ explode: Math.max(0, Math.min(1, v)) }),
+      setCamShot: v => set({ camShot: v }),
       selectedOp: null,
       runningOp: null,
       tune: { ...DEFAULT_TUNE },

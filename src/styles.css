@@ -92,16 +92,26 @@ kbd {
 .footbar { padding: 4px 12px; font-size: 10.5px; color: var(--muted); background: #080b0f; border-top: 1px solid var(--line); }
 
 /* ---------------- painéis flutuantes ---------------- */
-.panels { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+/* Os painéis são DOCAS FLUTUANTES por cima do viewport 3D — nunca um piso
+   inteiro que esconde o carro. A coluna do meio fica de propósito vazia e com
+   pointer-events: none, então dá pra arrastar/orbitar o carro ali. */
+.panels { position: absolute; inset: 0; pointer-events: none; z-index: 20;
+  padding: 10px; box-sizing: border-box; }
 .panels > * { pointer-events: auto; }
-.panels-garage, .panels-dyno { display: grid; grid-template-columns: minmax(330px, 27vw) 1fr minmax(240px, 19vw); }
-.panels-garage > .side:first-child { grid-column: 1; }
+.panels-garage, .panels-dyno { display: grid; gap: 10px;
+  grid-template-columns: minmax(286px, 24vw) 1fr minmax(228px, 19vw); }
+.panels-garage > .side:first-child, .panels-dyno > .side.spec { grid-column: 1; }
 .panels-garage > .side.spec { grid-column: 3; }
-.panels-dyno > .panel { grid-column: 2 / 4; }
-.panels-dyno > .side.spec { grid-column: 1; }
-.panels-shop { display: grid; place-items: stretch; padding: 12px; }
-.panels-shop > .panel { overflow: auto; max-height: 100%; }
-.panels > * { overflow: auto; max-height: 100%; padding: 10px; scrollbar-width: thin; }
+.panels-dyno > .panel { grid-column: 3 / 4; justify-self: end; width: min(660px, 46vw); }
+.panels > .side, .panels > .panel {
+  pointer-events: auto; overflow: auto; max-height: calc(100% - 46px); padding: 10px;
+  scrollbar-width: thin; align-self: stretch; border-radius: 14px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, .55);
+}
+.panels-shop { display: grid; justify-content: end; }
+.panels-shop > .panel { pointer-events: auto; width: min(720px, 50vw);
+  max-height: calc(100% - 56px); overflow: auto; padding: 10px; }
+.panels.bare > .side, .panels.bare > .panel { display: none; }
 .panels::-webkit-scrollbar, .panels > *::-webkit-scrollbar { width: 8px; }
 .panels > *::-webkit-scrollbar-thumb { background: #222a34; border-radius: 8px; }
 
@@ -376,11 +386,36 @@ kbd {
 @keyframes shake { 50% { transform: translateX(2px); } }
 
 @media (max-width: 1180px) {
-  .panels-garage, .panels-dyno { grid-template-columns: 1fr; }
-  .panels-dyno > .panel, .panels-garage > .side { grid-column: 1; }
+  /* no estreito a UI vira FOLHA INFERIOR e o carro continua em cima */
+  .panels-garage, .panels-dyno { display: block; padding: 8px; }
+  .panels-garage > .side, .panels-dyno > .side, .panels-dyno > .panel {
+    grid-column: auto; max-height: 40vh; margin-bottom: 8px;
+  }
+  .panels-dyno > .panel { max-height: 46vh; }
+  .panels-shop > .panel { width: auto; max-height: 62vh; }
   .dynogrid { grid-template-columns: 1fr; }
   .hud.bottom { grid-template-columns: 1fr; }
 }
+
+/* barra de enquadramentos, colada embaixo do viewport */
+.shotbar {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 34px; z-index: 24;
+  display: flex; gap: 4px; flex-wrap: wrap; justify-content: center;
+  padding: 5px 6px; border-radius: 999px; pointer-events: auto;
+  background: rgba(8, 11, 16, .72); border: 1px solid var(--line); backdrop-filter: blur(10px);
+}
+.shotbar button {
+  font: inherit; font-size: 10.5px; letter-spacing: .04em; padding: 4px 9px; border-radius: 999px;
+  cursor: pointer; border: 1px solid transparent; background: transparent; color: #97a2b0;
+}
+.shotbar button:hover { color: #e7edf5; background: #17202b; }
+.shotbar button.on { color: #06101a; background: var(--amber, #ffb545); border-color: transparent; font-weight: 700; }
+.minisnap {
+  position: absolute; left: 12px; bottom: 34px; z-index: 24; cursor: pointer; pointer-events: auto;
+  font: inherit; font-size: 11px; padding: 6px 11px; border-radius: 10px;
+  background: rgba(10, 14, 20, .86); color: #cdd6e2; border: 1px solid var(--line-2, #263041);
+}
+.minisnap:hover { border-color: #46576b; color: #fff; }
 
 .spinchip {
   position: absolute; top: -1.9rem; left: 50%; transform: translateX(-50%);
@@ -434,3 +469,14 @@ kbd {
 }
 .darkbox button:hover { border-color: #46576b; background: #1c2632; }
 .darkbox button.ghost { background: transparent; color: #7f8b99; }
+
+.viewrow { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin-bottom: 6px; }
+.viewbtns { display: flex; gap: 4px; }
+.viewbtns button {
+  font: inherit; font-size: 10.5px; padding: 4px 8px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line-2, #263041); background: #101720; color: #9fabba;
+}
+.viewbtns button.on { background: var(--amber, #ffb545); color: #08111b; font-weight: 700; border-color: transparent; }
+.lead.dim { opacity: .8; }
+
+.footbar .k3d { color: var(--amber, #ffb545); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
