@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+.eslintcache
+.vite
+coverage
+
+# artefatos dos testes de sim (gerados por sh test/run.sh)
+test/*.mjs

@@ -1,0 +1,273 @@
+import { Suspense, useEffect, useRef } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { AdaptiveDpr, Preload } from '@react-three/drei';
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { GarageScene } from './three/GarageScene';
+import { TrackScene } from './three/TrackScene';
+import { useGame, useSpec } from './state/store';
+import { bus, useRace, configureRun, stageTree } from './state/race';
+import type { Spin } from './state/spin';
+import { CAR_CLASSES } from '@/sim/drag';
+import { engineAudio } from './audio/engineAudio';
+import { PAINTS } from './sim/parts';
+import { Shop } from './ui/Shop';
+import { GaragePanel, SpecCard } from './ui/GaragePanel';
+import { DynoPanel } from './ui/DynoPanel';
+import { TrackHUD } from './ui/TrackHUD';
+
+/* ============================================================
+   APP. Uma rAF única (fora do Canvas) cuida de:
+     · progresso das operações da garagem
+     · varredura de giro do banco de dyno (anima pistões + rolos + som)
+     · áudio do motor
+     · teclado
+   A física da corrida roda no useFrame do Canvas, em passos fixos.
+   ============================================================ */
+
+const MODES = [
+  { id: 'garage', label: 'Garagem', hint: 'desmonte, baixe o motor, instale peça' },
+  { id: 'shop', label: 'Loja', hint: 'catálogo de preparação' },
+  { id: 'dyno', label: 'Dyno & Mapa', hint: 'banco de força, boost, ponto, mistura' },
+  { id: 'track', label: 'Pista', hint: 'arrancada de 402 m' },
+] as const;
+
+const set = (k: string, v: number | boolean) => { bus.input[k] = v; };
+
+function TopBar() {
+  const mode = useGame(s => s.mode);
+  const setMode = useGame(s => s.setMode);
+  const cash = useGame(s => s.cash);
+  const damage = useGame(s => s.damage);
+  const tread = useGame(s => s.tread);
+  const selfService = useGame(s => s.selfService);
+  const setSelf = useGame(s => s.setSelfService);
+  const reset = useGame(s => s.resetAll);
+  const races = useGame(s => s.races);
+  const wins = useGame(s => s.wins);
+  const mute = useGame(s => s.mute);
+  const setMute = useGame(s => s.setMute);
+  const paint = useGame(s => s.paint);
+  const setPaint = useGame(s => s.setPaint);
+  const log = useGame(s => s.log);
+
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <b>ARRANCADÃO</b><span>3D</span>
+        <em>garagem · dyno · 402 m</em>
+      </div>
+      <nav className="modes">
+        {MODES.map(m => (
+          <button key={m.id} className={mode === m.id ? 'active' : ''} title={m.hint}
+            onClick={() => setMode(m.id)}>{m.label}</button>
+        ))}
+      </nav>
+      <div className="paintbox" title="cor da pintura">
+        {PAINTS.map(p => (
+          <button key={p.id} className={paint === p.id ? 'on' : ''} style={{ background: p.hex }}
+            onClick={() => setPaint(p.id)} title={p.name} />
+        ))}
+      </div>
+      <div className="vitals">
+        <div className="vital">
+          <span>motor</span>
+          <i className={`meter ${damage > 55 ? 'bad' : damage > 20 ? 'warn' : 'ok'}`}
+            style={{ ['--v' as string]: `${100 - damage}%` } as React.CSSProperties} />
+        </div>
+        <div className="vital">
+          <span>borracha</span>
+          <i className={`meter ${tread < 40 ? 'bad' : tread < 70 ? 'warn' : 'ok'}`}
+            style={{ ['--v' as string]: `${tread}%` } as React.CSSProperties} />
+        </div>
+      </div>
+      <div className="cash">
+        <b>R$ {Math.round(cash).toLocaleString('pt-BR')}</b>
+        <span>{races} corridas · {wins} vitórias</span>
+      </div>
+      <div className="opts">
+        <button className={selfService ? 'on' : ''} onClick={() => setSelf(!selfService)}
+          title="sem pagar mão de obra, mas demora mais e você pode rasgar a rosca">
+          {selfService ? 'faço eu mesmo' : 'oficina'}
+        </button>
+        <button className={mute ? 'on' : ''} onClick={() => { setMute(!mute); engineAudio()?.setMuted(!mute); }}>
+          {mute ? 'som off' : 'som on'}
+        </button>
+        <button onClick={() => { if (confirm('Zerar carreira, grana e desmontagem?')) reset(); }} title="reset">↺</button>
+      </div>
+      <div className={`ticker log-${log[0]?.kind ?? 'info'}`}>
+        {log[0]?.msg ?? 'O carro está na garagem, do jeito que chegou da rua. Comece abrindo o capô.'}
+      </div>
+    </header>
+  );
+}
+
+/** progresso das operações, dyno, áudio e teclado */
+function useGameLoops(spin: React.MutableRefObject<Spin>) {
+  const dyno = useRef({ t: 0 });
+  const rev = useRef(false);
+  const specRef = useRef(useGame.getState());
+  const mode = useGame(s => s.mode);
+  const mute = useGame(s => s.mute);
+
+  useEffect(() => {
+    const dn = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
+      const st = useGame.getState();
+      specRef.current = st;
+      if (k === 'shift') set('clutchIn', true);
+      if (k === 'w' || k === 'arrowup') set('throttle', 1);
+      if (k === 's' || k === 'arrowdown') set('brake', 1);
+      if (k === ' ') set('shiftUp', true);
+      if (k === 't') set('transBrake', true);
+      if (k === 'n') set('nitrous', true);
+      if (k === 'b') { set('throttle', 1); set('brake', 1); }
+      if (k === 'r') rev.current = true;
+      if (k === 'c' && st.mode === 'track') {
+        const order = ['chase', 'hood', 'trackside', 'free'] as const;
+        st.setCamera(order[(order.indexOf(st.camera) + 1) % order.length]);
+      }
+      if (k === 'enter') {
+        if (st.mode === 'garage' && st.selectedOp && !st.runningOp) st.startOp(st.selectedOp);
+        if (st.mode === 'dyno') st.runDynoNow();
+        if (st.mode === 'track') {
+          if (!bus.sim) {
+            const cls = CAR_CLASSES.find(c => c.id === st.classId)!;
+            configureRun(spin.current.spec!, st.tune, st.ambient,
+              { name: `Rival · ${cls.name}`, et: cls.et, speedKmh: cls.speed });
+          } else if (useRace.getState().phase === 'idle') stageTree();
+        }
+      }
+      if (k === 'escape') st.selectOp(null);
+      bus.keys.add(k);
+    };
+    const up = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'shift') set('clutchIn', false);
+      if (k === 'w' || k === 'arrowup') set('throttle', 0);
+      if (k === 's' || k === 'arrowdown') set('brake', 0);
+      if (k === 'b') { set('throttle', 0); set('brake', 0); }
+      if (k === ' ') set('shiftUp', false);
+      if (k === 't') set('transBrake', false);
+      if (k === 'n') set('nitrous', false);
+      if (k === 'r') rev.current = false;
+      bus.keys.delete(k);
+    };
+    window.addEventListener('keydown', dn);
+    window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up); };
+  }, []);
+
+  useEffect(() => {
+    let raf = 0, prev = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      const st = useGame.getState();
+      if (st.runningOp) st.tickOp(dt);
+      const spec = spin.current.spec!;
+
+      if (st.mode === 'dyno' && spec) {
+        const redline = Math.min(st.tune.revLimit, spec.redline + 120);
+        dyno.current.t = (dyno.current.t + dt) % 4.4;
+        const c = dyno.current.t;
+        const target = c < 2.1 ? 1250 + (redline - 1250) * Math.pow(c / 2.1, 0.78)
+          : c < 2.8 ? redline - (c - 2.1) * 1050
+          : 860;
+        bus.car.rpm = target;
+        bus.car.throttle = c < 2.1 ? 1 : 0.08;
+        bus.car.boost = spec.maxBoostBar > 0
+          ? Math.min(st.tune.boostTargetBar, spec.maxBoostBar) * Math.max(0, Math.min(1, (target - spec.spoolRpm) / 1500)) * (c < 2.4 ? 1 : 0.2)
+          : 0;
+        spin.current.angle += (target / 60) * Math.PI * 2 * dt * 0.17;
+      } else if (st.mode === 'garage' && spec) {
+        const revving = rev.current || !!st.runningOp;
+        const target = revving ? Math.min(st.tune.revLimit * 0.8, spec.redline * 0.85) : spec.idleRpm;
+        bus.car.rpm += (target - bus.car.rpm) * Math.min(1, dt * (revving ? 8 : 2.5));
+        bus.car.throttle = revving ? 1 : 0.1;
+        bus.car.boost = 0;
+        spin.current.angle += (bus.car.rpm / 60) * Math.PI * 2 * dt * 0.17;
+      } else if (spec) {
+        bus.car.rpm = bus.sim ? bus.sim.rpm : spec.idleRpm;
+      }
+
+      const a = engineAudio();
+      if (a) {
+        a.start();
+        const inRace = !!bus.sim && bus.sim.phase !== 'idle';
+        a.update({
+          rpm: bus.car.rpm, throttle: bus.car.throttle,
+          speed: bus.sim?.v ?? 0,
+          slip: bus.sim ? Math.abs(bus.sim.omega * spec.tireRadiusM - bus.sim.v) * 12 : 0,
+          boost: bus.car.boost, cylinders: spec.cylinders,
+          on: st.mode === 'dyno' || st.mode === 'garage' || inRace,
+          vol: mute ? 0 : 1,
+        });
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [mode, mute]);
+}
+
+function Panels() {
+  const mode = useGame(s => s.mode);
+  return (
+    <div className={`panels panels-${mode}`}>
+      {mode === 'garage' && (<><GaragePanel /><SpecCard /></>)}
+      {mode === 'shop' && <Shop />}
+      {mode === 'dyno' && (<><DynoPanel /><SpecCard /></>)}
+      {mode === 'track' && <TrackHUD />}
+    </div>
+  );
+}
+
+function Scene({ spin }: { spin: React.MutableRefObject<Spin> }) {
+  const mode = useGame(s => s.mode);
+  const camera = useGame(s => s.camera);
+  const spec = useSpec();
+  spin.current.spec = spec;
+  return mode === 'track' ? (
+    <TrackScene spec={spec} spin={spin} camera={camera} />
+  ) : (
+    <GarageScene spec={spec} spin={spin} rpm={bus.car.rpm} dynoMode={mode === 'dyno'} />
+  );
+}
+
+export default function App() {
+  const mode = useGame(s => s.mode) as 'garage' | 'shop' | 'dyno' | 'track';
+  const spin = useRef<Spin>({ angle: 0 });
+  useGameLoops(spin);
+
+  return (
+    <div className={`app mode-${mode}`}>
+      <TopBar />
+      <div className="stage">
+        <Canvas
+          shadows
+          dpr={[1, 1.7]}
+          gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
+          camera={{ position: [3.6, 2.1, 4.4], fov: 42, near: 0.08, far: 900 }}
+          performance={{ min: 0.5 }}
+        >
+          <Suspense fallback={null}>
+            <Scene spin={spin} />
+            <Preload all />
+          </Suspense>
+          <AdaptiveDpr pixelated />
+          <EffectComposer multisampling={4}>
+            <Bloom intensity={0.6} luminanceThreshold={0.74} luminanceSmoothing={0.22} mipmapBlur radius={0.7} />
+            <Vignette offset={0.26} darkness={0.7} />
+          </EffectComposer>
+        </Canvas>
+        <Panels />
+      </div>
+      <footer className="footbar">
+        <span><kbd>W</kbd> acelerador · <kbd>S</kbd> freio · <kbd>B</kbd> queima · <kbd>espaço</kbd> troca ·
+          <kbd>T</kbd> transbrake · <kbd>N</kbd> óxido · <kbd>R</kbd> acelerar na garagem · <kbd>Enter</kbd> executar ·
+          <kbd>C</kbd> câmera</span>
+      </footer>
+    </div>
+  );
+}
