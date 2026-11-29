@@ -30,6 +30,21 @@ exigem crédito aos autores originais (vindos do Sketchfab). Código e metadados
 3. Na linha `NOME_MODELO`, coloque o nome que você deu ao Model.
 4. Dê **Play**, clique no banco e dirija com **W / A / S / D**.
 
+> **O que foi e o que não foi verificado aqui**
+>
+> Os `.obj` foram validados de verdade: um script relê cada arquivo com o mesmo
+> parser de OBJ e confere triângulos por peça, dimensões, base no chão e ausência
+> de coordenadas inválidas (`npm run validate`).
+>
+> O **script Luau não foi executado** — não há Roblox Studio neste ambiente. Dele
+> foi verificada apenas a **sintaxe** (parseada com `luaparse`). O comportamento em
+> execução é baseado no padrão documentado de veículos do Roblox (`VehicleSeat` +
+> `HingeConstraint` Motor/Servo dirigidos por `ThrottleFloat`/`SteerFloat`), mas os
+> valores de `TORQUE_MOTOR`, `ACELERACAO` e posição das rodas provavelmente vão
+> precisar de ajuste no seu jogo — cada chassi tem massa e proporções diferentes.
+> Se algo não funcionar de primeira, comece por `TORQUE_MOTOR` (suba se o carro não
+> sair do lugar) e por `ENTRE_EIXOS`/`BITOLA` (se a roda estiver fora do lugar).
+
 ### 3. Ajustar (se precisar)
 
 No bloco `CONFIG` do script:
