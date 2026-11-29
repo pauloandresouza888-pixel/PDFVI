@@ -1,0 +1,25 @@
+{
+  "name": "pdfvi",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pauloandresouza888-pixel/PDFVI.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/pauloandresouza888-pixel/PDFVI/issues"
+  },
+  "homepage": "https://github.com/pauloandresouza888-pixel/PDFVI#readme",
+  "dependencies": {
+    "luaparse": "^0.3.1",
+    "meshoptimizer": "^1.3.0",
+    "three": "^0.187.0"
+  }
+}

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jogo 3D de Carros Brasileiros</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f1115; color: #fff; }
+  #game { position: fixed; inset: 0; }
+  canvas { display: block; }
+  .hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 10px; flex-wrap: wrap; }
+  .hud-box { background: rgba(15,17,21,.85); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(8px); }
+  .hud-box b { font-size: 18px; }
+  .hud-box span { font-size: 12px; opacity: .8; display: block; }
+  .controls-help { position: fixed; bottom: 12px; left: 12px; background: rgba(15,17,21,.85); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px 14px; font-size: 12px; line-height: 1.6; z-index: 10; }
+  .controls-help kbd { background: #232838; border: 1px solid #3a4152; border-radius: 6px; padding: 2px 7px; font-family: monospace; }
+  #menu { position: fixed; inset: 0; background: radial-gradient(1000px 600px at 50% 20%, rgba(31,111,235,.25), rgba(15,17,21,.96) 60%); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 20px; }
+  #menu-card { background: rgba(23,26,33,.95); border: 1px solid #2a2f3a; border-radius: 18px; padding: 28px; max-width: 560px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  #menu-card h1 { font-size: 28px; margin-bottom: 6px; }
+  #menu-card p { color: #9aa0a6; font-size: 14px; margin-bottom: 18px; }
+  #car-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+  .car-opt { background: #1e232e; border: 2px solid #2a2f3a; color: #fff; padding: 12px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 600; transition: .15s; }
+  .car-opt:hover { border-color: #1f6feb; }
+  .car-opt.selected { background: #1f6feb; border-color: #1f6feb; }
+  #btn-start { background: #1f6feb; color: white; border: none; padding: 14px 28px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; }
+  #btn-start:hover { background: #2a7fff; }
+  #btn-start:disabled { opacity: .5; cursor: not-allowed; }
+  #loading-msg { margin-top: 12px; font-size: 13px; color: #9aa0a6; min-height: 18px; }
+  #touch { position: fixed; bottom: 12px; right: 12px; display: none; gap: 8px; z-index: 11; }
+  #touch button { width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(35,40,56,.9); color: white; font-size: 22px; }
+  @media (pointer: coarse) { #touch { display: flex; } .controls-help { display: none; } }
+  #msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(15,17,21,.92); border: 1px solid #2a2f3a; padding: 20px 28px; border-radius: 14px; font-size: 18px; font-weight: 700; z-index: 15; display: none; text-align: center; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="game"></div>
+
+<div class="hud">
+  <div class="hud-box"><span>PONTOS</span><b id="score">0</b></div>
+  <div class="hud-box"><span>VELOCIDADE</span><b id="speed">0</b> km/h</div>
+  <div class="hud-box"><span>MOEDAS</span><b id="coins">0</b> / 20</div>
+  <div class="hud-box"><span>TEMPO</span><b id="time">00:00</b></div>
+  <div class="hud-box"><span>CARRO</span><b id="car-name">—</b></div>
+</div>
+
+<div class="controls-help">
+  <b>Como jogar:</b><br>
+  <kbd>W</kbd> <kbd>↑</kbd> acelerar &nbsp; <kbd>S</kbd> <kbd>↓</kbd> frear/ré<br>
+  <kbd>A</kbd> <kbd>D</kbd> virar &nbsp; <kbd>Espaço</kbd> freio de mão<br>
+  Colete as <b style="color:#ffd700">moedas douradas</b> e desvie dos cones!
+</div>
+
+<div id="touch">
+  <button id="t-left">◀</button>
+  <button id="t-right">▶</button>
+  <button id="t-up">▲</button>
+  <button id="t-down">▼</button>
+</div>
+
+<div id="msg"></div>
+
+<div id="menu">
+  <div id="menu-card">
+    <h1>🏎️ Jogo 3D de Carros</h1>
+    <p>Escolha seu carro brasileiro e dirija pela pista! Colete moedas e desvie dos obstáculos.</p>
+    <div id="car-list"></div>
+    <button id="btn-start" disabled>Carregando carros...</button>
+    <div id="loading-msg">Baixando modelos 3D...</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const CARS = [
+  { file: 'chevrolet-chevette.glb', name: 'Chevette' },
+  { file: 'chevrolet-opala.glb', name: 'Opala' },
+  { file: 'volkswagen-fusca.glb', name: 'Fusca' },
+  { file: 'volkswagen-gol.glb', name: 'Gol' },
+  { file: 'volkswagen-saveiro.glb', name: 'Saveiro' },
+  { file: 'fiat-uno.glb', name: 'Uno' },
+  { file: 'fiat-147.glb', name: 'Fiat 147' },
+  { file: 'fiat-palio.glb', name: 'Palio' },
+  { file: 'ford-corcel.glb', name: 'Corcel' },
+  { file: 'chevrolet-onix.glb', name: 'Onix' },
+];
+
+let selectedCar = CARS[0];
+let carModel = null;
+let carGroup = null;
+let velocity = 0;
+let angle = 0;
+let score = 0;
+let coinsCollected = 0;
+let startTime = null;
+let gameStarted = false;
+let keys = {};
+let coins = [];
+let obstacles = [];
+
+const container = document.getElementById('game');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 30, 120);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 500);
+camera.position.set(0, 6, 10);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+sun.position.set(20, 30, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -60; sun.shadow.camera.right = 60;
+sun.shadow.camera.top = 60; sun.shadow.camera.bottom = -60;
+scene.add(sun);
+
+// Pista / chão
+const groundGeo = new THREE.PlaneGeometry(200, 200);
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x3a7d3a, roughness: 1 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(200, 40, 0x2d5a2d, 0x4a8a4a);
+grid.position.y = 0.02;
+scene.add(grid);
+
+// Pista de asfalto no meio
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(14, 200),
+  new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.9 })
+);
+road.rotation.x = -Math.PI/2;
+road.position.y = 0.03;
+road.receiveShadow = true;
+scene.add(road);
+
+// Faixas da pista
+for (let i = -90; i < 100; i += 8) {
+  const stripe = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.4, 3),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  stripe.rotation.x = -Math.PI/2;
+  stripe.position.set(0, 0.05, i);
+  scene.add(stripe);
+}
+
+// Bordas vermelhas/brancas
+for (let i = -95; i < 100; i += 4) {
+  for (const x of [-7.2, 7.2]) {
+    const block = new THREE.Mesh(
+      new THREE.BoxGeometry(0.8, 0.4, 2),
+      new THREE.MeshStandardMaterial({ color: (i/4)%2===0 ? 0xff2222 : 0xffffff })
+    );
+    block.position.set(x, 0.2, i);
+    block.castShadow = true;
+    scene.add(block);
+  }
+}
+
+// Árvores decorativas
+function makeTree(x, z) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 2, 8), new THREE.MeshStandardMaterial({ color: 0x6b4423 }));
+  trunk.position.y = 1; trunk.castShadow = true; g.add(trunk);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 10), new THREE.MeshStandardMaterial({ color: 0x2d7a2d }));
+  top.position.y = 3.2; top.castShadow = true; g.add(top);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+for (let i = 0; i < 40; i++) {
+  const x = (Math.random() - 0.5) * 160;
+  const z = (Math.random() - 0.5) * 180;
+  if (Math.abs(x) > 12) makeTree(x, z);
+}
+
+// Moedas
+const coinGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.2, 20);
+const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.8, roughness: 0.2, emissive: 0x664400 });
+function spawnCoins() {
+  coins.forEach(c => scene.remove(c));
+  coins = [];
+  for (let i = 0; i < 20; i++) {
+    const coin = new THREE.Mesh(coinGeo, coinMat);
+    coin.rotation.x = Math.PI/2;
+    coin.position.set((Math.random()-0.5)*12, 1, (Math.random()-0.5)*170);
+    coin.castShadow = true;
+    scene.add(coin);
+    coins.push(coin);
+  }
+}
+
+// Obstáculos (cones)
+const coneGeo = new THREE.ConeGeometry(0.7, 1.4, 12);
+const coneMat = new THREE.MeshStandardMaterial({ color: 0xff6600 });
+function spawnObstacles() {
+  obstacles.forEach(o => scene.remove(o));
+  obstacles = [];
+  for (let i = 0; i < 30; i++) {
+    const cone = new THREE.Mesh(coneGeo, coneMat);
+    cone.position.set((Math.random()-0.5)*12, 0.7, (Math.random()-0.5)*170);
+    cone.castShadow = true;
+    scene.add(cone);
+    obstacles.push(cone);
+  }
+}
+
+spawnCoins();
+spawnObstacles();
+
+// Menu de seleção
+const listEl = document.getElementById('car-list');
+const btnStart = document.getElementById('btn-start');
+const loadingMsg = document.getElementById('loading-msg');
+CARS.forEach(car => {
+  const b = document.createElement('button');
+  b.className = 'car-opt' + (car === selectedCar ? ' selected' : '');
+  b.textContent = car.name;
+  b.onclick = () => {
+    selectedCar = car;
+    document.querySelectorAll('.car-opt').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected');
+  };
+  listEl.appendChild(b);
+});
+
+const loader = new GLTFLoader();
+async function loadSelectedCar() {
+  btnStart.disabled = true;
+  btnStart.textContent = 'Carregando...';
+  loadingMsg.textContent = 'Carregando ' + selectedCar.name + '...';
+  try {
+    const gltf = await loader.loadAsync('./' + selectedCar.file);
+    if (carGroup) scene.remove(carGroup);
+    carGroup = new THREE.Group();
+    const model = gltf.scene;
+    // Normaliza escala e posição
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.z);
+    const targetSize = 4.2;
+    const scale = targetSize / maxDim;
+    model.scale.setScalar(scale);
+    // Recalcula após escala
+    const box2 = new THREE.Box3().setFromObject(model);
+    const center2 = box2.getCenter(new THREE.Vector3());
+    model.position.x -= center2.x;
+    model.position.z -= center2.z;
+    model.position.y -= box2.min.y;
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    carGroup.add(model);
+    carGroup.position.set(0, 0, 0);
+    scene.add(carGroup);
+    document.getElementById('car-name').textContent = selectedCar.name;
+    btnStart.disabled = false;
+    btnStart.textContent = '▶️ JOGAR!';
+    loadingMsg.textContent = 'Pronto! Clique em JOGAR.';
+    return true;
+  } catch (e) {
+    loadingMsg.textContent = 'Erro ao carregar: ' + e.message;
+    console.error(e);
+    return false;
+  }
+}
+loadSelectedCar();
+
+btnStart.onclick = async () => {
+  // Recarrega se trocou de carro
+  const currentName = document.getElementById('car-name').textContent;
+  if (currentName !== selectedCar.name) {
+    await loadSelectedCar();
+  }
+  document.getElementById('menu').style.display = 'none';
+  gameStarted = true;
+  startTime = Date.now();
+  velocity = 0; angle = 0; score = 0; coinsCollected = 0;
+  if (carGroup) { carGroup.position.set(0, 0, 0); carGroup.rotation.y = 0; }
+  spawnCoins(); spawnObstacles();
+  showMsg('Vai! 🏁');
+};
+
+function showMsg(text) {
+  const m = document.getElementById('msg');
+  m.textContent = text;
+  m.style.display = 'block';
+  setTimeout(() => m.style.display = 'none', 1500);
+}
+
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.code === 'Space') keys[' '] = true; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.code === 'Space') keys[' '] = false; });
+
+// Touch
+const touchMap = { 't-up': 'w', 't-down': 's', 't-left': 'a', 't-right': 'd' };
+Object.entries(touchMap).forEach(([id, key]) => {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; });
+  el.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; });
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // Gira moedas
+  coins.forEach(c => { c.rotation.z += dt * 2; c.position.y = 1 + Math.sin(Date.now()*0.003 + c.position.z) * 0.15; });
+
+  if (gameStarted && carGroup) {
+    const accel = 18;
+    const maxSpeed = 28;
+    const friction = 0.98;
+
+    if (keys['w'] || keys['arrowup']) velocity += accel * dt;
+    if (keys['s'] || keys['arrowdown']) velocity -= accel * 0.7 * dt;
+    if (keys[' ']) velocity *= 0.92;
+
+    velocity *= friction;
+    velocity = Math.max(-10, Math.min(maxSpeed, velocity));
+
+    const steer = 1.6 * dt * (velocity >= 0 ? 1 : -1) * Math.min(1, Math.abs(velocity)/6 + 0.3);
+    if (keys['a'] || keys['arrowleft']) angle += steer;
+    if (keys['d'] || keys['arrowright']) angle -= steer;
+
+    carGroup.rotation.y = angle;
+    const forward = new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+    carGroup.position.addScaledVector(forward, velocity * dt);
+
+    // Limites
+    carGroup.position.x = Math.max(-90, Math.min(90, carGroup.position.x));
+    carGroup.position.z = Math.max(-95, Math.min(95, carGroup.position.z));
+
+    // Câmera atrás do carro
+    const camOffset = new THREE.Vector3(-Math.sin(angle), 0, -Math.cos(angle)).multiplyScalar(9);
+    const desired = carGroup.position.clone().add(camOffset).add(new THREE.Vector3(0, 4.5, 0));
+    camera.position.lerp(desired, 0.08);
+    camera.lookAt(carGroup.position.clone().add(new THREE.Vector3(0, 1.2, 0)));
+
+    // Colisão com moedas
+    for (let i = coins.length - 1; i >= 0; i--) {
+      if (carGroup.position.distanceTo(coins[i].position) < 1.8) {
+        scene.remove(coins[i]);
+        coins.splice(i, 1);
+        coinsCollected++;
+        score += 100;
+        showMsg('+100 🪙');
+        if (coins.length === 0) { showMsg('🏆 Você coletou todas! +500'); score += 500; spawnCoins(); }
+      }
+    }
+
+    // Colisão com cones
+    for (const o of obstacles) {
+      if (carGroup.position.distanceTo(o.position) < 1.5 && Math.abs(velocity) > 2) {
+        velocity *= -0.3;
+        score = Math.max(0, score - 20);
+        showMsg('💥 Bateu! -20');
+        o.position.x += (Math.random()-0.5)*4;
+        o.position.z += (Math.random()-0.5)*4;
+      }
+    }
+
+    // HUD
+    document.getElementById('score').textContent = score;
+    document.getElementById('speed').textContent = Math.abs(Math.round(velocity * 3.6));
+    document.getElementById('coins').textContent = coinsCollected;
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    document.getElementById('time').textContent = String(Math.floor(elapsed/60)).padStart(2,'0') + ':' + String(elapsed%60).padStart(2,'0');
+  } else if (carGroup) {
+    // Câmera orbitando no menu
+    const t = Date.now() * 0.0004;
+    camera.position.set(Math.sin(t)*8, 3.5, Math.cos(t)*8);
+    camera.lookAt(0, 1, 0);
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

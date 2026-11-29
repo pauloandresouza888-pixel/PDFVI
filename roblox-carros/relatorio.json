@@ -1,0 +1,295 @@
+[
+  {
+    "name": "chevrolet-celta",
+    "file": "roblox-carros/chevrolet-celta.obj",
+    "kb": 177,
+    "parts": 4,
+    "tris": 7484,
+    "maxPartTris": 5088,
+    "decimatedParts": 0,
+    "wheels": 0,
+    "fits": true,
+    "dims": [
+      2.63,
+      2.3,
+      6
+    ]
+  },
+  {
+    "name": "chevrolet-chevette",
+    "file": "roblox-carros/chevrolet-chevette.obj",
+    "kb": 6718,
+    "parts": 84,
+    "tris": 206771,
+    "maxPartTris": 18000,
+    "decimatedParts": 1,
+    "wheels": 2,
+    "fits": true,
+    "dims": [
+      3.09,
+      3.21,
+      6
+    ]
+  },
+  {
+    "name": "chevrolet-corsa",
+    "file": "roblox-carros/chevrolet-corsa.obj",
+    "kb": 1552,
+    "parts": 35,
+    "tris": 48645,
+    "maxPartTris": 5760,
+    "decimatedParts": 0,
+    "wheels": 2,
+    "fits": true,
+    "dims": [
+      2.56,
+      2.08,
+      6
+    ]
+  },
+  {
+    "name": "chevrolet-onix",
+    "file": "roblox-carros/chevrolet-onix.obj",
+    "kb": 4358,
+    "parts": 126,
+    "tris": 137579,
+    "maxPartTris": 10815,
+    "decimatedParts": 0,
+    "wheels": 3,
+    "fits": true,
+    "dims": [
+      2.75,
+      2.27,
+      6
+    ]
+  },
+  {
+    "name": "chevrolet-s10",
+    "file": "roblox-carros/chevrolet-s10.obj",
+    "kb": 8728,
+    "parts": 69,
+    "tris": 261195,
+    "maxPartTris": 17999,
+    "decimatedParts": 1,
+    "wheels": 4,
+    "fits": true,
+    "dims": [
+      2.5,
+      2.14,
+      6
+    ]
+  },
+  {
+    "name": "fiat-147",
+    "file": "roblox-carros/fiat-147.obj",
+    "kb": 1913,
+    "parts": 52,
+    "tris": 60941,
+    "maxPartTris": 11900,
+    "decimatedParts": 0,
+    "wheels": 2,
+    "fits": true,
+    "dims": [
+      2.62,
+      2.3,
+      6
+    ]
+  },
+  {
+    "name": "fiat-palio",
+    "file": "roblox-carros/fiat-palio.obj",
+    "kb": 792,
+    "parts": 50,
+    "tris": 24324,
+    "maxPartTris": 6874,
+    "decimatedParts": 0,
+    "wheels": 2,
+    "fits": true,
+    "dims": [
+      3.04,
+      2.39,
+      6
+    ]
+  },
+  {
+    "name": "fiat-strada",
+    "file": "roblox-carros/fiat-strada.obj",
+    "kb": 117,
+    "parts": 9,
+    "tris": 4274,
+    "maxPartTris": 1646,
+    "decimatedParts": 0,
+    "wheels": 1,
+    "fits": true,
+    "dims": [
+      2.77,
+      2.05,
+      6
+    ]
+  },
+  {
+    "name": "fiat-toro",
+    "file": "roblox-carros/fiat-toro.obj",
+    "kb": 5501,
+    "parts": 104,
+    "tris": 168523,
+    "maxPartTris": 12719,
+    "decimatedParts": 0,
+    "wheels": 4,
+    "fits": true,
+    "dims": [
+      2.59,
+      2.2,
+      6
+    ]
+  },
+  {
+    "name": "fiat-uno",
+    "file": "roblox-carros/fiat-uno.obj",
+    "kb": 866,
+    "parts": 50,
+    "tris": 28254,
+    "maxPartTris": 2112,
+    "decimatedParts": 0,
+    "wheels": 2,
+    "fits": true,
+    "dims": [
+      2.95,
+      2.36,
+      6
+    ]
+  },
+  {
+    "name": "ford-corcel",
+    "file": "roblox-carros/ford-corcel.obj",
+    "kb": 598,
+    "parts": 155,
+    "tris": 17860,
+    "maxPartTris": 1673,
+    "decimatedParts": 0,
+    "wheels": 4,
+    "fits": true,
+    "dims": [
+      2.31,
+      1.81,
+      6
+    ]
+  },
+  {
+    "name": "ford-del-rey",
+    "file": "roblox-carros/ford-del-rey.obj",
+    "kb": 644,
+    "parts": 2,
+    "tris": 18196,
+    "maxPartTris": 17999,
+    "decimatedParts": 1,
+    "wheels": 1,
+    "fits": true,
+    "dims": [
+      2.72,
+      1.7,
+      6
+    ]
+  },
+  {
+    "name": "ford-landau",
+    "file": "roblox-carros/ford-landau.obj",
+    "kb": 708,
+    "parts": 14,
+    "tris": 23178,
+    "maxPartTris": 10409,
+    "decimatedParts": 0,
+    "wheels": 1,
+    "fits": true,
+    "dims": [
+      2.21,
+      1.63,
+      6
+    ]
+  },
+  {
+    "name": "volkswagen-apollo",
+    "file": "roblox-carros/volkswagen-apollo.obj",
+    "kb": 977,
+    "parts": 32,
+    "tris": 29709,
+    "maxPartTris": 9435,
+    "decimatedParts": 0,
+    "wheels": 3,
+    "fits": true,
+    "dims": [
+      2.58,
+      1.84,
+      6
+    ]
+  },
+  {
+    "name": "volkswagen-bus",
+    "file": "roblox-carros/volkswagen-bus.obj",
+    "kb": 518,
+    "parts": 8,
+    "tris": 17705,
+    "maxPartTris": 4029,
+    "decimatedParts": 0,
+    "wheels": 2,
+    "fits": true,
+    "dims": [
+      3,
+      1.75,
+      6
+    ]
+  },
+  {
+    "name": "volkswagen-fusca",
+    "file": "roblox-carros/volkswagen-fusca.obj",
+    "kb": 366,
+    "parts": 15,
+    "tris": 13062,
+    "maxPartTris": 2512,
+    "decimatedParts": 0,
+    "wheels": 2,
+    "fits": true,
+    "dims": [
+      2.46,
+      2.28,
+      6
+    ]
+  },
+  {
+    "name": "volkswagen-gol",
+    "file": "roblox-carros/volkswagen-gol.obj",
+    "kb": 4082,
+    "parts": 186,
+    "tris": 128917,
+    "maxPartTris": 6756,
+    "decimatedParts": 0,
+    "wheels": 4,
+    "fits": true,
+    "dims": [
+      2.68,
+      2.03,
+      6
+    ]
+  },
+  {
+    "name": "volkswagen-saveiro",
+    "file": "roblox-carros/volkswagen-saveiro.obj",
+    "kb": 5852,
+    "parts": 24,
+    "tris": 156627,
+    "maxPartTris": 17999,
+    "decimatedParts": 6,
+    "wheels": 2,
+    "fits": true,
+    "dims": [
+      2.59,
+      2.06,
+      6
+    ]
+  },
+  {
+    "name": "volkswagen-variant",
+    "skipped": true,
+    "reason": "proporções inválidas (altura 0.19x, largura 0.33x)"
+  }
+]
