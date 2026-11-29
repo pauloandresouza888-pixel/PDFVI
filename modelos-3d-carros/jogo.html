@@ -78,16 +78,24 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const CARS = [
+  { file: 'chevrolet-celta.glb', name: 'Celta' },
   { file: 'chevrolet-chevette.glb', name: 'Chevette' },
-  { file: 'chevrolet-opala.glb', name: 'Opala' },
+  { file: 'chevrolet-corsa.glb', name: 'Corsa' },
+  { file: 'chevrolet-onix.glb', name: 'Onix' },
+  { file: 'chevrolet-s10.glb', name: 'S10' },
+  { file: 'fiat-147.glb', name: '147' },
+  { file: 'fiat-palio.glb', name: 'Palio' },
+  { file: 'fiat-strada.glb', name: 'Strada' },
+  { file: 'fiat-toro.glb', name: 'Toro' },
+  { file: 'fiat-uno.glb', name: 'Uno' },
+  { file: 'ford-corcel.glb', name: 'Corcel' },
+  { file: 'ford-del-rey.glb', name: 'Del Rey' },
+  { file: 'ford-landau.glb', name: 'Landau' },
+  { file: 'volkswagen-apollo.glb', name: 'Apollo' },
+  { file: 'volkswagen-bus.glb', name: 'Kombi' },
   { file: 'volkswagen-fusca.glb', name: 'Fusca' },
   { file: 'volkswagen-gol.glb', name: 'Gol' },
   { file: 'volkswagen-saveiro.glb', name: 'Saveiro' },
-  { file: 'fiat-uno.glb', name: 'Uno' },
-  { file: 'fiat-147.glb', name: 'Fiat 147' },
-  { file: 'fiat-palio.glb', name: 'Palio' },
-  { file: 'ford-corcel.glb', name: 'Corcel' },
-  { file: 'chevrolet-onix.glb', name: 'Onix' },
 ];
 
 let selectedCar = CARS[0];
