@@ -147,10 +147,22 @@ O arquivo do Opala foi conferido byte a byte contra o repositório
 ## Reproduzindo a conversão
 
 ```bash
-npm install three meshoptimizer
-node convert-roblox.mjs      # gera os .obj em roblox-carros/
-node validate-roblox.mjs     # relê os .obj e confere limites e dimensões
+npm install
+npm run convert          # gera os .obj em roblox-carros/
+npm run check            # as duas validações
 ```
+
+As duas validações cobrem coisas diferentes:
+
+- `validate-roblox.mjs` relê cada `.obj` com um parser de OBJ e confere triângulos por
+  peça, dimensões, base no chão e ausência de `NaN`.
+- `validate-strict.mjs` checa o **texto** diretamente, porque o parser do three.js é
+  tolerante e um importador de verdade não é: índice de face apontando além dos
+  vértices declarados, índice `0` ou negativo (OBJ é 1-based), face que não é
+  triângulo, objeto sem face, vértice nunca referenciado.
+
+Os 18 arquivos passam nas duas: 1.353.242 triângulos, maior peça 18.000,
+zero vértices órfãos.
 
 O que `convert-roblox.mjs` faz com cada `.glb`:
 

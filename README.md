@@ -20,15 +20,18 @@ individuais exigem crédito aos autores originais (vindos do Sketchfab).
 | `modelos-3d-carros/` | os `.glb` originais + visualizador e jogo em Three.js |
 | `convert-roblox.mjs` | conversor `.glb` → `.obj` |
 | `validate-roblox.mjs` | relê os `.obj` e confere limites e dimensões |
+| `validate-strict.mjs` | validação estrita no nível do texto (índices de face, vértices órfãos) |
 | `server.py` | servidor do preview (serve a raiz, bloqueia dotfiles) |
 
 ## Começando
 
 ```bash
 npm install
-npm run preview     # sobe o servidor na raiz, porta 8000
-npm run convert     # gera os .obj em roblox-carros/
-npm run validate    # confere os .obj gerados
+npm run preview          # sobe o servidor na raiz, porta 8000
+npm run convert          # gera os .obj em roblox-carros/
+npm run check            # as duas validações (recomendado)
+npm run validate         # relê os .obj com o parser e confere geometria
+npm run validate:strict  # confere o texto: índices de face, vértices órfãos
 ```
 
 Com o preview no ar:

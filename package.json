@@ -7,6 +7,8 @@
   "scripts": {
     "convert": "node convert-roblox.mjs",
     "validate": "node validate-roblox.mjs",
+    "validate:strict": "node validate-strict.mjs",
+    "check": "node validate-roblox.mjs && node validate-strict.mjs",
     "preview": "python3 server.py"
   },
   "repository": {
