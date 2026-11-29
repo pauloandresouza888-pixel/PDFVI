@@ -1,5 +1,6 @@
 # fiat-palio — convertido para o Roblox Studio
-# 1 unidade = 1 stud | comprimento = 6 studs | base em y=0 | frente no -Z
+# 1 unidade = 1 stud | comprimento = 6 studs | base em y=0
+# frente no -Z (VERIFICADA por peças nomeadas; já estava correta)
 # 2 peça(s) identificada(s) como roda: interior_g1m1_0, motor_g2m0_0
 o boot_ok_g10m0_0
 v 0.0450 0.9714 2.9130

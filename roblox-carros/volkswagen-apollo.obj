@@ -1,5 +1,6 @@
 # volkswagen-apollo — convertido para o Roblox Studio
-# 1 unidade = 1 stud | comprimento = 6 studs | base em y=0 | frente no -Z
+# 1 unidade = 1 stud | comprimento = 6 studs | base em y=0
+# frente no -Z (VERIFICADA por peças nomeadas; já estava correta)
 # 3 peça(s) identificada(s) como roda: default_black__trans__0, default_bancos__spec__0, default_vehiclelights128__spec_FR__0
 o default_preto__spec__0
 v 0.9098 1.1695 2.0972

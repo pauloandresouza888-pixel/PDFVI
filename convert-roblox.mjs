@@ -170,6 +170,45 @@ for (const file of fs.readdirSync(inDir).filter((f) => f.endsWith('.glb')).sort(
       });
     }
 
+    // Frente no -Z, VERIFICADA por peças nomeadas. Alinhar o eixo mais longo ao Z
+    // não diz qual ponta é a frente — sem isto o carro andaria de ré.
+    // 'traseira' é testado primeiro: "farol_traseiro" contém "farol".
+    const REAR_RE = /traseir|traz|lanterna|rear|tail|back|brake|boot|porta.malas|_bt\b/i;
+    const FRONT_RE = /frontal|front|frente|diant|headlight|farois|farol|frontbump|bonnet|capô|hood|grade|_fl\b|_fr\b/i;
+    let frontChecked = false, flipped = false, frontHow = '';
+    {
+      const fz = [], rz = [];
+      for (const b of built) {
+        const n = b.srcName.toLowerCase();
+        if (REAR_RE.test(n)) rz.push(b.center[2]);
+        else if (FRONT_RE.test(n)) fz.push(b.center[2]);
+      }
+      const media = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+      // Alvo: frente em -Z (z negativo) e traseira em +Z.
+      let needFlip = null;
+      if (fz.length && rz.length) {
+        const sep = media(fz) - media(rz);
+        if (Math.abs(sep) > 0.4) { needFlip = sep > 0; frontHow = 'frente+traseira nomeadas'; }
+      } else if (fz.length) {
+        // só peças de frente: elas devem ficar em z < 0
+        if (Math.abs(media(fz)) > 0.4) { needFlip = media(fz) > 0; frontHow = 'só frente nomeada'; }
+      } else if (rz.length) {
+        // só peças de traseira: elas devem ficar em z > 0
+        if (Math.abs(media(rz)) > 0.4) { needFlip = media(rz) < 0; frontHow = 'só traseira nomeada'; }
+      }
+      if (needFlip !== null) {
+        frontChecked = true;
+        flipped = needFlip;
+        if (flipped) { // gira 180° em Y: rotação própria, preserva o winding
+          for (const b of built) {
+            const p = b.p2;
+            for (let k = 0; k < p.count; k++) p.setXYZ(k, -p.getX(k), p.getY(k), -p.getZ(k));
+            b.center[0] = -b.center[0]; b.center[2] = -b.center[2];
+          }
+        }
+      }
+    }
+
     // Rodas: candidata é peça baixa, quase quadrada na planta e encostada no chão.
     // Pega no máx. 4, as maiores, uma por quadrante — senão peça pequena vira "roda".
     const cand = built
@@ -191,7 +230,10 @@ for (const file of fs.readdirSync(inDir).filter((f) => f.endsWith('.glb')).sort(
     // escreve o OBJ
     let lines = [
       `# ${name} — convertido para o Roblox Studio`,
-      `# 1 unidade = 1 stud | comprimento = ${TARGET_LENGTH} studs | base em y=0 | frente no -Z`,
+      `# 1 unidade = 1 stud | comprimento = ${TARGET_LENGTH} studs | base em y=0`,
+      frontChecked
+        ? `# frente no -Z (VERIFICADA por peças nomeadas${flipped ? '; girado 180°' : '; já estava correta'})`
+        : `# ATENÇÃO: frente no -Z NÃO verificada — nenhuma peça nomeada como farol/lanterna. Confirme no Studio.`,
       `# ${wheelSet.size} peça(s) identificada(s) como roda: ${[...wheelSet].map((i) => built[i].srcName).join(', ') || 'nenhuma'}`,
     ];
     let vOffset = 1, wheels = 0;
@@ -215,9 +257,10 @@ for (const file of fs.readdirSync(inDir).filter((f) => f.endsWith('.glb')).sort(
     console.log(
       ` ${String(kb).padStart(5)} KB | ${String(parts.length).padStart(3)} partes | total ${String(totalTris).padStart(6)}` +
       ` | maior peça ${String(maxPart).padStart(5)}${decimatedParts ? ` (${decimatedParts} decim.)` : ''}` +
-      ` | rodas ${String(wheels).padStart(2)} | ${bx.toFixed(2)}x${by.toFixed(2)}x${bz.toFixed(2)} | ${okAll ? '✓' : '✗ ACIMA'}`
+      ` | rodas ${String(wheels).padStart(2)} | ${bx.toFixed(2)}x${by.toFixed(2)}x${bz.toFixed(2)}` +
+      ` | frente ${frontChecked ? (flipped ? '✓ girada' : '✓ ok') + ` (${frontHow})` : '? NÃO VERIFICADA'} | ${okAll ? '✓' : '✗ ACIMA'}`
     );
-    report.push({ name, file: `roblox-carros/${name}.obj`, kb, parts: parts.length, tris: totalTris, maxPartTris: maxPart, decimatedParts, wheels, fits: okAll, dims: [bx, by, bz].map((n) => +n.toFixed(2)) });
+    report.push({ name, file: `roblox-carros/${name}.obj`, kb, parts: parts.length, tris: totalTris, maxPartTris: maxPart, decimatedParts, wheels, frontChecked, flipped, frontHow, fits: okAll, dims: [bx, by, bz].map((n) => +n.toFixed(2)) });
   } catch (e) {
     console.log(`ERRO: ${e.message}`);
     report.push({ name, error: e.message });

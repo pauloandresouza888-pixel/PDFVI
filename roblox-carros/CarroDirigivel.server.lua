@@ -31,6 +31,9 @@ local CONFIG = {
 	TORQUE_MOTOR  = 20000,                 -- força das rodas de tração
 	ACELERACAO    = 40,                    -- rad/s² (finito: senão o carro destrava)
 	ANGULO_MAX    = 28,                    -- graus de esterço
+	-- Se o carro entrar de RÉ no Studio (acontece nos .obj marcados como
+	-- "frente NÃO VERIFICADA"), deixe isto em true e o modelo é girado 180°.
+	GIRAR_180     = false,
 	TORQUE_SERVO  = 10000,
 	VELOC_SERVO   = 6,
 	RAIO_RODA     = 0.55,                  -- studs
@@ -104,6 +107,11 @@ end
 
 ---------------------------------------------------------------- MONTAGEM
 local modelo = workspace:WaitForChild(CONFIG.NOME_MODELO)
+
+-- gira o modelo no lugar se ele entrou de ré
+if CONFIG.GIRAR_180 then
+	modelo:PivotTo(modelo:GetPivot() * CFrame.Angles(0, math.rad(180), 0))
+end
 
 -- caixa do carro já importado
 local _, size = modelo:GetBoundingBox()

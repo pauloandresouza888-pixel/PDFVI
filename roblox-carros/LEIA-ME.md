@@ -66,26 +66,47 @@ visual — o script não depende delas.
 
 ## Os 18 carros
 
-| Modelo | Peças | Triângulos | Maior peça | Rodas |
-|---|---:|---:|---:|---:|
-| chevrolet-celta | 4 | 7.484 | 5.088 | 0 |
-| chevrolet-chevette | 84 | 206.771 | 18.000 | 2 |
-| chevrolet-corsa | 35 | 48.645 | 5.760 | 2 |
-| chevrolet-onix | 126 | 137.579 | 10.815 | 3 |
-| chevrolet-s10 | 69 | 261.195 | 17.999 | 4 |
-| fiat-147 | 52 | 60.941 | 11.900 | 2 |
-| fiat-palio | 50 | 24.324 | 6.874 | 2 |
-| fiat-strada | 9 | 4.274 | 1.646 | 1 |
-| fiat-toro | 104 | 168.523 | 12.719 | 4 |
-| fiat-uno | 50 | 28.254 | 2.112 | 2 |
-| ford-corcel | 155 | 17.860 | 1.673 | 4 |
-| ford-del-rey | 2 | 18.196 | 17.999 | 1 |
-| ford-landau | 14 | 23.178 | 10.409 | 1 |
-| volkswagen-apollo | 32 | 29.709 | 9.435 | 3 |
-| volkswagen-bus | 8 | 17.705 | 4.029 | 2 |
-| volkswagen-fusca | 15 | 13.062 | 2.512 | 2 |
-| volkswagen-gol | 186 | 128.917 | 6.756 | 4 |
-| volkswagen-saveiro | 24 | 156.627 | 17.999 | 2 |
+| Modelo | Peças | Triângulos | Maior peça | Frente no −Z |
+|---|---:|---:|---:|---|
+| chevrolet-celta | 4 | 7,484 | 5,088 | ✅ verificada (girada 180°) |
+| chevrolet-chevette | 84 | 206,771 | 18,000 | ⚠️ não verificada |
+| chevrolet-corsa | 35 | 48,645 | 5,760 | ⚠️ não verificada |
+| chevrolet-onix | 126 | 137,579 | 10,815 | ✅ verificada |
+| chevrolet-s10 | 69 | 261,195 | 17,999 | ⚠️ não verificada |
+| fiat-147 | 52 | 60,941 | 11,900 | ⚠️ não verificada |
+| fiat-palio | 50 | 24,324 | 6,874 | ✅ verificada |
+| fiat-strada | 9 | 4,274 | 1,646 | ✅ verificada (girada 180°) |
+| fiat-toro | 104 | 168,523 | 12,719 | ⚠️ não verificada |
+| fiat-uno | 50 | 28,254 | 2,112 | ✅ verificada (girada 180°) |
+| ford-corcel | 155 | 17,860 | 1,673 | ✅ verificada (girada 180°) |
+| ford-del-rey | 2 | 18,196 | 17,999 | ⚠️ não verificada |
+| ford-landau | 14 | 23,178 | 10,409 | ⚠️ não verificada |
+| volkswagen-apollo | 32 | 29,709 | 9,435 | ✅ verificada |
+| volkswagen-bus | 8 | 17,705 | 4,029 | ⚠️ não verificada |
+| volkswagen-fusca | 15 | 13,062 | 2,512 | ⚠️ não verificada |
+| volkswagen-gol | 186 | 128,917 | 6,756 | ✅ verificada (girada 180°) |
+| volkswagen-saveiro | 24 | 156,627 | 17,999 | ⚠️ não verificada |
+
+### Sobre a orientação da frente
+
+Alinhar o eixo mais longo ao Z **não diz qual ponta é a frente** — sem checar, o carro
+entra no jogo andando de ré. A conversão verifica a frente pelas peças nomeadas dos
+modelos (`farol_frontal`, `parachoque_traseiro`, `bonnet`, `boot`, `wheelsFront`,
+`C-lanterna`…) e gira o modelo 180° quando necessário.
+
+- **8 de 18 verificados**; destes, **5 estavam de ré** e foram girados:
+  chevrolet-celta, fiat-strada, fiat-uno, ford-corcel, volkswagen-gol.
+- **10 não puderam ser verificados** porque as peças não têm nome útil
+  (`Object_7`, `Material2_3`, `C-Component#4`…):
+  chevrolet-chevette, chevrolet-corsa, chevrolet-s10, fiat-147, fiat-toro, ford-del-rey, ford-landau, volkswagen-bus, volkswagen-fusca, volkswagen-saveiro.
+
+Nesses 10, a frente **pode estar invertida**. O cabeçalho de cada `.obj` avisa
+caso a caso. Se o carro andar de ré no Studio, é uma linha: deixe `GIRAR_180 = true`
+no `CONFIG` do script (ou selecione o Model e gire 180° no eixo Y).
+
+Não tentei adivinhar a frente por heurística geométrica (caimento do para-brisa,
+balanço dianteiro) — o sinal é fraco demais e um palpite errado apresentado como
+verificação seria pior do que dizer "não verificado".
 
 **Todas as peças estão abaixo do limite do Roblox** (20.000 triângulos por `MeshPart`);
 a maior é 18.000. Por isso os carros foram exportados **divididos em partes** em vez de

@@ -1,5 +1,6 @@
 # chevrolet-onix — convertido para o Roblox Studio
-# 1 unidade = 1 stud | comprimento = 6 studs | base em y=0 | frente no -Z
+# 1 unidade = 1 stud | comprimento = 6 studs | base em y=0
+# frente no -Z (VERIFICADA por peças nomeadas; já estava correta)
 # 3 peça(s) identificada(s) como roda: onix_90_2_primary_0, group_12_instance_00_0, onix_90_1003_instance_00_0
 o wheel_wheel0_0
 v 1.1482 0.7287 -1.7662

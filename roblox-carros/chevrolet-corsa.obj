@@ -1,5 +1,6 @@
 # chevrolet-corsa — convertido para o Roblox Studio
-# 1 unidade = 1 stud | comprimento = 6 studs | base em y=0 | frente no -Z
+# 1 unidade = 1 stud | comprimento = 6 studs | base em y=0
+# ATENÇÃO: frente no -Z NÃO verificada — nenhuma peça nomeada como farol/lanterna. Confirme no Studio.
 # 2 peça(s) identificada(s) como roda: Object_19, Object_9
 o Object_2
 v -0.1495 1.4236 -2.8892
