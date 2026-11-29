@@ -54,38 +54,52 @@ local function weld(a, b)
 	return w
 end
 
--- Hinge girando em torno do eixo X do Attachment0 (padrão do HingeConstraint)
-local function hingeSpin(part0, part1, actuatorType)
-	local a0 = Instance.new("Attachment")
-	a0.Parent = part0
+--[[
+	Cria um HingeConstraint entre duas peças.
+
+	PONTO CRÍTICO: o HingeConstraint faz Attachment0 e Attachment1 COINCIDIREM
+	durante a simulação. Se os dois ficarem no centro das respectivas peças, a
+	roda é arrancada do lugar e puxada para o centro do chassi. Por isso o
+	Attachment0 é posicionado no MESMO ponto do mundo que o Attachment1,
+	convertido para o espaço local do part0.
+
+	`rot` é a orientação dos attachments: como o hinge gira em torno do eixo X
+	do Attachment0, rot define o eixo da junta.
+]]
+local function makeHinge(part0, part1, rot)
+	rot = rot or CFrame.new()
+
 	local a1 = Instance.new("Attachment")
+	a1.CFrame = rot
 	a1.Parent = part1
+
+	local a0 = Instance.new("Attachment")
+	-- mesmo ponto do mundo que a1, expresso no espaço local de part0
+	a0.CFrame = part0.CFrame:ToObjectSpace(part1.CFrame * a1.CFrame)
+	a0.Parent = part0
+
 	local h = Instance.new("HingeConstraint")
 	h.Attachment0 = a0
 	h.Attachment1 = a1
-	h.ActuatorType = actuatorType
 	h.LimitsEnabled = false
 	h.Parent = part0
 	return h
 end
 
--- Hinge com eixo apontando para CIMA (usado no esterço)
+-- junta de giro da roda: eixo X padrão = ao longo do eixo do carro (a roda é
+-- um cilindro sem rotação, e no Roblox o cilindro tem o eixo em X)
+local function hingeSpin(part0, part1, actuatorType)
+	local h = makeHinge(part0, part1, CFrame.new())
+	h.ActuatorType = actuatorType
+	return h
+end
+
+-- junta de esterço: eixo apontando para CIMA
 local function hingeSteer(part0, part1)
-	local rot = CFrame.Angles(0, 0, math.rad(90)) -- leva o eixo X para +Y
-	local a0 = Instance.new("Attachment")
-	a0.CFrame = rot
-	a0.Parent = part0
-	local a1 = Instance.new("Attachment")
-	a1.CFrame = rot
-	a1.Parent = part1
-	local h = Instance.new("HingeConstraint")
-	h.Attachment0 = a0
-	h.Attachment1 = a1
+	local h = makeHinge(part0, part1, CFrame.Angles(0, 0, math.rad(90))) -- leva o eixo X para +Y
 	h.ActuatorType = Enum.ActuatorType.Servo
 	h.ServoMaxTorque = CONFIG.TORQUE_SERVO
 	h.AngularSpeed = CONFIG.VELOC_SERVO
-	h.LimitsEnabled = false
-	h.Parent = part0
 	return h
 end
 
