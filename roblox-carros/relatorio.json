@@ -269,8 +269,8 @@
     "name": "volkswagen-bus",
     "file": "roblox-carros/volkswagen-bus.obj",
     "kb": 518,
-    "parts": 8,
-    "tris": 17705,
+    "parts": 7,
+    "tris": 17703,
     "maxPartTris": 4029,
     "decimatedParts": 0,
     "wheels": 2,
@@ -279,8 +279,8 @@
     "frontHow": "",
     "fits": true,
     "dims": [
-      3,
-      1.75,
+      2.65,
+      2.6,
       6
     ]
   },

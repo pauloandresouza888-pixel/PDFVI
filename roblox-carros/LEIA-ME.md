@@ -146,9 +146,15 @@ O que `convert-roblox.mjs` faz com cada `.glb`:
 3. **Solda vértices** coincidentes.
 4. **Mede a bbox pelos vértices reais** — `Box3.setFromObject` não serve aqui, porque tira a
    AABB da AABB já rotacionada e superestima, deslocando a base do carro.
-5. **Normaliza**: comprimento = 6 studs, base em `y=0`, centro em X/Z, frente no −Z.
-6. **Decima** apenas as peças acima de 18.000 triângulos.
-7. **Rejeita** modelos cujas proporções não batem com um carro (altura 20–60% e
+5. **Remove plano de chão** — peça plana *e* com nome de chão (`Ground`, `suelo`, `piso`…).
+   Exige as duas condições de propósito: 77 peças dos modelos são planas e legítimas
+   (emblemas, logotipos, ponteiros do painel, vidros, forros de porta). Só a Kombi tinha
+   um plano de chão de verdade, `Plane008_Ground_0`, que entraria como quad solto.
+   Feito antes de medir a bbox, senão o plano inflaria as medidas do carro.
+6. **Normaliza**: comprimento = 6 studs, base em `y=0`, centro em X/Z.
+7. **Verifica a frente** pelas peças nomeadas e gira 180° quando necessário (detalhe abaixo).
+8. **Decima** apenas as peças acima de 18.000 triângulos.
+9. **Rejeita** modelos cujas proporções não batem com um carro (altura 20–60% e
    largura 30–65% do comprimento).
 
 ### Duas pegadinhas que valem o registro

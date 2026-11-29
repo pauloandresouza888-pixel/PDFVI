@@ -107,7 +107,22 @@ for (const file of fs.readdirSync(inDir).filter((f) => f.endsWith('.glb')).sort(
     const meshes = [];
     gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
     if (!meshes.length) { console.log('IGNORADO: sem malhas'); report.push({ name, skipped: true, reason: 'sem malhas' }); continue; }
-    const parts = meshes.map((m) => ({ src: m, geo: bake(m) }));
+    let parts = meshes.map((m) => ({ src: m, geo: bake(m) }));
+
+    // Descarta planos de chão/assoalho: peça essencialmente plana E com nome de chão.
+    // Exige as duas condições — derrubar toda peça plana apagaria detalhes legítimos.
+    // Feito ANTES da bbox, senão o plano infla as medidas do carro.
+    const GROUND_RE = /ground|floor|chao|chão|piso|suelo|terreno/i;
+    const droppedGround = [];
+    parts = parts.filter(({ src, geo }) => {
+      if (!GROUND_RE.test(src.name || '')) return true;
+      const b = trueBounds([geo]).size;
+      const flat = Math.min(...b) < 0.01;
+      if (flat) droppedGround.push(src.name);
+      return !flat;
+    });
+    if (droppedGround.length) console.log(` [removido plano de chão: ${droppedGround.join(', ')}]`);
+    if (!parts.length) { console.log('IGNORADO: só havia plano de chão'); report.push({ name, skipped: true, reason: 'só havia plano de chão' }); continue; }
 
     // 2) transforma com a bbox verdadeira dos vértices
     const B = trueBounds(parts.map((p) => p.geo));
