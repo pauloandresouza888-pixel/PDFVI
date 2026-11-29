@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baixar carros para o Roblox</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f1115; color: #e8eaed; padding: 24px; line-height: 1.5; }
+  .wrap { max-width: 940px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 6px; }
+  .sub { color: #9aa0a6; font-size: 14px; margin-bottom: 24px; }
+  .sub a { color: #58a6ff; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .07em; color: #9aa0a6; margin: 28px 0 12px; }
+  .destaque { background: #17202e; border: 1px solid #1f6feb; border-radius: 12px; padding: 16px 18px; margin-bottom: 8px; }
+  .destaque h3 { font-size: 16px; margin-bottom: 6px; }
+  .destaque p { font-size: 13px; color: #9aa0a6; margin-bottom: 12px; }
+  a.btn { display: inline-block; background: #1f6feb; color: #fff; padding: 9px 16px; border-radius: 9px; text-decoration: none; font-size: 13px; font-weight: 600; margin-right: 8px; }
+  a.btn.alt { background: #232838; border: 1px solid #2a2f3a; }
+  a.btn:hover { filter: brightness(1.12); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #2a2f3a; }
+  th { color: #9aa0a6; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: #3fb950; }
+  .aviso { color: #d29922; }
+  .nota { background: #171a21; border: 1px solid #2a2f3a; border-left: 3px solid #d29922; border-radius: 8px; padding: 14px 16px; font-size: 13px; color: #c9d1d9; margin-top: 12px; }
+  code { background: #232838; padding: 2px 6px; border-radius: 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏎️ Carros 3D para o Roblox</h1>
+  <p class="sub">18 carros brasileiros em <code>.obj</code>, prontos para o 3D Importer do Roblox Studio.
+  Fonte: <a href="https://github.com/pedrosoandre/carros" target="_blank">pedrosoandre/carros</a> (CC BY).</p>
+
+  <div class="destaque">
+    <h3>📄 Comece por aqui</h3>
+    <p>O guia de importação passo a passo e o script que torna o carro dirigível.</p>
+    <a class="btn" href="./LEIA-ME.md" download>⬇️ Guia (LEIA-ME.md)</a>
+    <a class="btn" href="./CarroDirigivel.server.lua" download>⬇️ Script (CarroDirigivel.server.lua)</a>
+    <a class="btn alt" href="./relatorio.json" download>relatorio.json</a>
+  </div>
+
+  <div class="nota">
+    <b>Resumo da instalação:</b> importe o <code>.obj</code> pela aba <b>Model → Import 3D</b>,
+    renomeie o <code>Model</code> com o nome do arquivo, cole o script em <b>ServerScriptService</b>
+    e ajuste <code>NOME_MODELO</code>. Depois é só dar Play e usar <b>W/A/S/D</b>.
+  </div>
+
+  <h2>Os 18 carros</h2>
+  <table id="tabela">
+    <thead>
+      <tr><th>Modelo</th><th class="num">Peças</th><th class="num">Triângulos</th><th class="num">Maior peça</th><th>Frente no −Z</th><th></th></tr>
+    </thead>
+    <tbody><tr><td colspan="6">Carregando…</td></tr></tbody>
+  </table>
+
+  <div class="nota" style="margin-top:20px">
+    <b>Sobre a frente:</b> alinhar o eixo mais longo ao Z não diz qual ponta é a frente.
+    A conversão verifica pelas peças nomeadas (<code>farol_frontal</code>,
+    <code>parachoque_traseiro</code>, <code>bonnet</code>…) e gira o modelo quando preciso.
+    Onde não há nomes úteis, fica marcado <span class="aviso">não verificada</span> — se o carro
+    andar de ré no Studio, deixe <code>GIRAR_180 = true</code> no script.
+  </div>
+</div>
+
+<script>
+fetch('./relatorio.json')
+  .then(r => r.json())
+  .then(rep => {
+    const ok = rep.filter(r => r.fits).sort((a, b) => a.name.localeCompare(b.name));
+    const fmt = n => n.toLocaleString('pt-BR');
+    const tbody = document.querySelector('#tabela tbody');
+    tbody.innerHTML = ok.map(r => {
+      const frente = r.frontChecked
+        ? `<span class="ok">✓ verificada${r.flipped ? ' (girada)' : ''}</span>`
+        : `<span class="aviso">⚠ não verificada</span>`;
+      const nome = r.name.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      return `<tr>
+        <td><b>${nome}</b><br><span style="color:#9aa0a6;font-size:11px">${r.name}.obj</span></td>
+        <td class="num">${r.parts}</td>
+        <td class="num">${fmt(r.tris)}</td>
+        <td class="num">${fmt(r.maxPartTris)}</td>
+        <td>${frente}</td>
+        <td><a class="btn alt" style="padding:6px 12px" href="./${r.name}.obj" download>⬇️ .obj</a></td>
+      </tr>`;
+    }).join('');
+  })
+  .catch(e => {
+    document.querySelector('#tabela tbody').innerHTML =
+      `<tr><td colspan="6">Não foi possível ler relatorio.json: ${e.message}</td></tr>`;
+  });
+</script>
+</body>
+</html>

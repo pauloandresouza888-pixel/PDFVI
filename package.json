@@ -7,7 +7,7 @@
   "scripts": {
     "convert": "node convert-roblox.mjs",
     "validate": "node validate-roblox.mjs",
-    "preview": "python3 modelos-3d-carros/server.py"
+    "preview": "python3 server.py"
   },
   "repository": {
     "type": "git",

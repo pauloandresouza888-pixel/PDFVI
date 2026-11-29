@@ -20,15 +20,26 @@ individuais exigem crédito aos autores originais (vindos do Sketchfab).
 | `modelos-3d-carros/` | os `.glb` originais + visualizador e jogo em Three.js |
 | `convert-roblox.mjs` | conversor `.glb` → `.obj` |
 | `validate-roblox.mjs` | relê os `.obj` e confere limites e dimensões |
+| `server.py` | servidor do preview (serve a raiz, bloqueia dotfiles) |
 
 ## Começando
 
 ```bash
 npm install
-npm run preview     # visualizador + jogo em http://localhost:8000
+npm run preview     # sobe o servidor na raiz, porta 8000
 npm run convert     # gera os .obj em roblox-carros/
 npm run validate    # confere os .obj gerados
 ```
+
+Com o preview no ar:
+
+| Endereço | O que é |
+|---|---|
+| `http://localhost:8000/modelos-3d-carros/` | visualizador 3D dos modelos |
+| `http://localhost:8000/modelos-3d-carros/jogo.html` | joguinho de navegador |
+| `http://localhost:8000/roblox-carros/` | **download dos `.obj` + script para o Roblox** |
+
+O servidor bloqueia `.git` e qualquer dotfile (responde `403`).
 
 Para levar ao Roblox, siga o `roblox-carros/LEIA-ME.md`. O resumo: importe o `.obj`
 pela aba **Model → Import 3D**, renomeie o `Model`, cole o script em
