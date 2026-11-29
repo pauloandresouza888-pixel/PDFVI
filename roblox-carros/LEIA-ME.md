@@ -159,10 +159,12 @@ As duas validações cobrem coisas diferentes:
 - `validate-strict.mjs` checa o **texto** diretamente, porque o parser do three.js é
   tolerante e um importador de verdade não é: índice de face apontando além dos
   vértices declarados, índice `0` ou negativo (OBJ é 1-based), face que não é
-  triângulo, objeto sem face, vértice nunca referenciado.
+  triângulo, objeto sem face, vértice nunca referenciado, **normal de comprimento
+  diferente de 1** e `v`/`vn` fora do compasso 1:1. Foi esse validador que pegou as
+  normais zeradas — o parser do three.js aceitava o arquivo sem reclamar.
 
-Os 18 arquivos passam nas duas: 1.353.242 triângulos, maior peça 18.000,
-zero vértices órfãos.
+Os 18 arquivos passam nas duas: 1.349.320 triângulos, maior peça 18.000,
+zero vértices órfãos e zero normais nulas.
 
 O que `convert-roblox.mjs` faz com cada `.glb`:
 
@@ -181,7 +183,16 @@ O que `convert-roblox.mjs` faz com cada `.glb`:
 6. **Normaliza**: comprimento = 6 studs, base em `y=0`, centro em X/Z.
 7. **Verifica a frente** pelas peças nomeadas e gira 180° quando necessário (detalhe abaixo).
 8. **Decima** apenas as peças acima de 18.000 triângulos.
-9. **Rejeita** modelos cujas proporções não batem com um carro (altura 20–60% e
+9. **Compacta e escreve as normais.** A decimação encurta o índice mas mantém o
+   array de posições inteiro, então sobram **vértices que nenhuma face referencia**;
+   e o `computeVertexNormals` devolve `(0,0,0)` para eles — e também para os poucos
+   vértices cujas faces vizinhas se cancelam exatamente (lâminas de espessura zero,
+   como emblemas). Os órfãos e os triângulos de área zero são descartados e as
+   normais que sobrarem nulas são substituídas pela normal plana de uma face
+   vizinha. Cada `.obj` sai com `v` e `vn` na mesma ordem e faces `f a//a b//b c//c`.
+   Sem `vn` o importador cai no fallback `[0,1,0]` e o carro entra sombreado errado
+   ou preto. Custou 44.878 vértices órfãos e 14 normais nulas nos 18 carros.
+10. **Rejeita** modelos cujas proporções não batem com um carro (altura 20–60% e
    largura 30–65% do comprimento).
 
 ### Duas pegadinhas que valem o registro

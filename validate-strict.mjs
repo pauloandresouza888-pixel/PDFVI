@@ -16,6 +16,8 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.obj')).sort()) {
   const facesPorObj = new Map();
   let objAtual = null;
   let maxIdx = 0, minIdx = Infinity;
+  const vertsUsados = new Set();
+  let maxNrmIdx = 0, minNrmIdx = Infinity, normaisRuins = 0;
 
   for (let i = 0; i < linhas.length; i++) {
     const L = linhas[i];
@@ -32,6 +34,14 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.obj')).sort()) {
       }
       verts++;
     } else if (tag === 'vn') {
+      if (parts.length !== 4) problemas.push(`linha ${ln}: "vn" com ${parts.length - 1} componentes (esperado 3)`);
+      const [x, y, z] = parts.slice(1).map(Number);
+      if (![x, y, z].every(Number.isFinite)) problemas.push(`linha ${ln}: normal não finita "${L}"`);
+      else {
+        // normal precisa ter comprimento ~1; zero ou NaN faz o importador sombrear errado
+        const tam = Math.hypot(x, y, z);
+        if (Math.abs(tam - 1) > 0.02) { normaisRuins++; if (normaisRuins <= 3) problemas.push(`linha ${ln}: normal com comprimento ${tam.toFixed(4)} (esperado 1)`); }
+      }
       normas++;
     } else if (tag === 'o' || tag === 'g') {
       objs++;
@@ -40,13 +50,29 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.obj')).sort()) {
     } else if (tag === 'f') {
       if (parts.length !== 4) problemas.push(`linha ${ln}: face com ${parts.length - 1} vértices (esperado 3 — o Roblox quer triângulos)`);
       for (const tok of parts.slice(1)) {
-        const raw = tok.split('/')[0];
-        const n = Number(raw);
-        if (!Number.isInteger(n)) { problemas.push(`linha ${ln}: índice inválido "${tok}"`); continue; }
+        // formatos válidos: v | v/vt | v//vn | v/vt/vn
+        const campos = tok.split('/');
+        const n = Number(campos[0]);
+        if (!Number.isInteger(n)) { problemas.push(`linha ${ln}: índice de vértice inválido "${tok}"`); continue; }
         if (n <= 0) problemas.push(`linha ${ln}: índice ${n} <= 0 (OBJ é 1-based; 0 e negativos quebram importadores)`);
         if (n > verts) problemas.push(`linha ${ln}: índice ${n} aponta além dos ${verts} vértices declarados até aqui`);
         if (n > maxIdx) maxIdx = n;
         if (n < minIdx) minIdx = n;
+        if (n > 0) vertsUsados.add(n);
+
+        // índice de normal: campo 3 quando existe (v//vn ou v/vt/vn)
+        if (campos.length >= 3 && campos[2] !== '') {
+          const ni = Number(campos[2]);
+          if (!Number.isInteger(ni)) problemas.push(`linha ${ln}: índice de normal inválido "${tok}"`);
+          else {
+            if (ni <= 0) problemas.push(`linha ${ln}: normal ${ni} <= 0`);
+            if (ni > normas) problemas.push(`linha ${ln}: normal ${ni} aponta além das ${normas} normais declaradas até aqui`);
+            if (ni > maxNrmIdx) maxNrmIdx = ni;
+            if (ni < minNrmIdx) minNrmIdx = ni;
+          }
+        } else if (campos.length === 1) {
+          problemas.push(`linha ${ln}: face "${tok}" sem normal — o importador do Roblox pode sombrear errado`);
+        }
       }
       if (objAtual) facesPorObj.set(objAtual, facesPorObj.get(objAtual) + 1);
     } else if (tag !== 'vt' && tag !== 's' && tag !== 'usemtl' && tag !== 'mtllib') {
@@ -62,12 +88,24 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.obj')).sort()) {
   const maiorPeca = trisPorObj.length ? Math.max(...trisPorObj) : 0;
   if (maiorPeca > LIMIT) problemas.push(`maior peça com ${maiorPeca} triângulos, acima do limite ${LIMIT}`);
 
-  // densidade: índices usados vs. vértices declarados (vértice órfão não quebra, mas indica lixo)
-  const orfaos = verts - maxIdx;
+  // Órfão = vértice que nenhuma face referencia. Não pode ser "verts - maxIdx":
+  // isso só pega órfãos no FIM do array e deixa passar os do meio (foram 44.878
+  // despercebidos assim). Vértice órfão ganha normal (0,0,0), que é justamente
+  // o que faz o importador sombrear a peça errado.
+  const orfaos = verts - vertsUsados.size;
+  if (orfaos > 0) problemas.push(`${orfaos} vértice(s) que nenhuma face referencia (ganham normal 0,0,0)`);
   if (minIdx !== Infinity && minIdx !== 1) problemas.push(`menor índice é ${minIdx}, esperado 1`);
 
+  // normais: precisa haver uma por vértice, todas referenciadas a partir de 1
+  if (normas === 0) problemas.push('nenhuma normal (vn) no arquivo — o importador do Roblox pode sombrear errado');
+  else {
+    if (normas !== verts) problemas.push(`${normas} normais para ${verts} vértices (esperado 1:1)`);
+    if (minNrmIdx !== 1) problemas.push(`menor índice de normal é ${minNrmIdx}, esperado 1`);
+    if (maxNrmIdx > normas) problemas.push(`face referencia normal ${maxNrmIdx} mas só há ${normas}`);
+  }
+
   if (problemas.length) falhas++;
-  resumo.push({ arquivo: f.replace('.obj', ''), objetos: objs, vertices: verts, faces: [...facesPorObj.values()].reduce((a, b) => a + b, 0), maiorPeca, orfaos, status: problemas.length ? `✗ ${problemas.length}` : '✓' });
+  resumo.push({ arquivo: f.replace('.obj', ''), objetos: objs, vertices: verts, normais: normas, faces: [...facesPorObj.values()].reduce((a, b) => a + b, 0), maiorPeca, orfaos, status: problemas.length ? `✗ ${problemas.length}` : '✓' });
   if (problemas.length) {
     console.log(`\n✗ ${f}`);
     problemas.slice(0, 6).forEach((p) => console.log(`    ${p}`));

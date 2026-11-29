@@ -91,6 +91,86 @@ function decimatePart(geo, budget) {
   return out;
 }
 
+/**
+ * Remove triângulos degenerados e vértices que nenhuma face referencia.
+ *
+ * Necessário depois da decimação: o simplificador devolve um índice menor mas
+ * mantém o array de posições inteiro, então sobram vértices órfãos. Vértice
+ * órfão recebe normal (0,0,0) do computeVertexNormals, e normal zerada é
+ * exatamente o que faz o importador sombrear a peça errado.
+ */
+function compact(geo) {
+  const srcPos = geo.getAttribute('position');
+  const srcIdx = geo.getIndex();
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Vector3();
+  const ab = new THREE.Vector3(), ac = new THREE.Vector3(), cross = new THREE.Vector3();
+
+  const map = new Int32Array(srcPos.count).fill(-1);
+  const newPos = [];
+  const newIdx = [];
+  let degenerados = 0;
+
+  for (let t = 0; t < srcIdx.count; t += 3) {
+    const a = srcIdx.getX(t), b = srcIdx.getX(t + 1), c = srcIdx.getX(t + 2);
+    if (a === b || b === c || a === c) { degenerados++; continue; }
+    p.fromBufferAttribute(srcPos, a); q.fromBufferAttribute(srcPos, b); r.fromBufferAttribute(srcPos, c);
+    ab.subVectors(q, p); ac.subVectors(r, p); cross.crossVectors(ab, ac);
+    if (cross.lengthSq() === 0) { degenerados++; continue; } // área zero -> normal indefinida
+    for (const v of [a, b, c]) {
+      if (map[v] === -1) {
+        map[v] = newPos.length / 3;
+        newPos.push(srcPos.getX(v), srcPos.getY(v), srcPos.getZ(v));
+      }
+    }
+    newIdx.push(map[a], map[b], map[c]);
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(newPos), 3));
+  out.setIndex(new THREE.BufferAttribute(new Uint32Array(newIdx), 1));
+  return { geo: out, degenerados, orfaos: srcPos.count - newPos.length / 3 };
+}
+
+/**
+ * computeVertexNormals soma as normais das faces vizinhas e normaliza. Quando elas
+ * se cancelam exatamente (vértice compartilhado por faces opostas, comum em
+ * lâminas de espessura zero como emblemas e plaquetas), a soma é nula e
+ * normalize() devolve (0,0,0). Normal zerada é inválida: o importador sombreia a
+ * peça errado. Aqui cada uma dessas é substituída pela normal plana de uma das
+ * faces do vértice; se nenhuma existir, por (0,1,0).
+ */
+function fixZeroNormals(geo, nrm) {
+  const pos = geo.getAttribute('position');
+  const idx = geo.getIndex();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const ab = new THREE.Vector3(), ac = new THREE.Vector3(), n = new THREE.Vector3();
+  const vizinhos = new Map();
+  for (let t = 0; t < idx.count; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const v = idx.getX(t + k);
+      if (!vizinhos.has(v)) vizinhos.set(v, []);
+      vizinhos.get(v).push(t);
+    }
+  }
+  let reparadas = 0;
+  for (let v = 0; v < nrm.count; v++) {
+    const x = nrm.getX(v), y = nrm.getY(v), z = nrm.getZ(v);
+    if (x * x + y * y + z * z > 1e-12) continue;
+    let ok = false;
+    for (const t of vizinhos.get(v) || []) {
+      a.fromBufferAttribute(pos, idx.getX(t));
+      b.fromBufferAttribute(pos, idx.getX(t + 1));
+      c.fromBufferAttribute(pos, idx.getX(t + 2));
+      ab.subVectors(b, a); ac.subVectors(c, a); n.crossVectors(ab, ac);
+      if (n.lengthSq() > 0) { n.normalize(); nrm.setXYZ(v, n.x, n.y, n.z); ok = true; break; }
+    }
+    if (!ok) nrm.setXYZ(v, 0, 1, 0);
+    reparadas++;
+  }
+  nrm.needsUpdate = true;
+  return reparadas;
+}
+
 const sanitize = (s) => s.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 48) || 'part';
 const fmt = (n) => n.toFixed(DECIMALS);
 
@@ -139,7 +219,7 @@ for (const file of fs.readdirSync(inDir).filter((f) => f.endsWith('.glb')).sort(
     const cx = (B.min[0] + B.max[0]) / 2, cz = (B.min[2] + B.max[2]) / 2;
     const rotate = sx > sz; // frente no -Z, como o VehicleSeat do Roblox espera
 
-    let totalTris = 0, maxPart = 0, decimatedParts = 0;
+    let totalTris = 0, maxPart = 0, decimatedParts = 0, totOrfaos = 0, totDegenerados = 0, normaisReparadas = 0;
     const dims = { x: [-Infinity, Infinity], y: [-Infinity, Infinity], z: [-Infinity, Infinity] };
     const built = [];
 
@@ -158,6 +238,11 @@ for (const file of fs.readdirSync(inDir).filter((f) => f.endsWith('.glb')).sort(
 
       const before = geo.getIndex().count / 3;
       geo = decimatePart(geo, PART_BUDGET);
+      // compacta: sem isso sobram vértices órfãos, que recebem normal (0,0,0)
+      const comp = compact(geo);
+      geo = comp.geo;
+      totOrfaos += comp.orfaos;
+      totDegenerados += comp.degenerados;
       const tris = geo.getIndex().count / 3;
       if (tris < before) decimatedParts++;
       totalTris += tris;
@@ -256,10 +341,26 @@ for (const file of fs.readdirSync(inDir).filter((f) => f.endsWith('.glb')).sort(
       const { srcName, p2, idx } = built[i];
       const isWheel = wheelSet.has(i);
       if (isWheel) wheels++;
+
+      // Normais: sem "vn" o importador do Roblox pode cair no fallback [0,1,0] e o
+      // carro entra com sombreamento errado ou preto. Como os vértices foram soldados,
+      // as arestas duras já não existem na topologia — normais suaves por vértice são
+      // o que combina com essa geometria. Uma normal por vértice, índice igual ao do
+      // vértice, então a face fica "f v//v".
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', p2);
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const nrm = g.getAttribute('normal');
+      const reparadas = fixZeroNormals(g, nrm);
+      normaisReparadas += reparadas;
+
       lines.push(`o ${isWheel ? `wheel_${wheels}` : sanitize(srcName)}`);
       for (let k = 0; k < p2.count; k++) lines.push(`v ${fmt(p2.getX(k))} ${fmt(p2.getY(k))} ${fmt(p2.getZ(k))}`);
+      for (let k = 0; k < nrm.count; k++) lines.push(`vn ${fmt(nrm.getX(k))} ${fmt(nrm.getY(k))} ${fmt(nrm.getZ(k))}`);
       for (let t = 0; t < idx.count; t += 3) {
-        lines.push(`f ${idx.getX(t) + vOffset} ${idx.getX(t + 1) + vOffset} ${idx.getX(t + 2) + vOffset}`);
+        const a = idx.getX(t) + vOffset, b = idx.getX(t + 1) + vOffset, c = idx.getX(t + 2) + vOffset;
+        lines.push(`f ${a}//${a} ${b}//${b} ${c}//${c}`);
       }
       vOffset += p2.count;
     }
@@ -273,9 +374,10 @@ for (const file of fs.readdirSync(inDir).filter((f) => f.endsWith('.glb')).sort(
       ` ${String(kb).padStart(5)} KB | ${String(parts.length).padStart(3)} partes | total ${String(totalTris).padStart(6)}` +
       ` | maior peça ${String(maxPart).padStart(5)}${decimatedParts ? ` (${decimatedParts} decim.)` : ''}` +
       ` | rodas ${String(wheels).padStart(2)} | ${bx.toFixed(2)}x${by.toFixed(2)}x${bz.toFixed(2)}` +
-      ` | frente ${frontChecked ? (flipped ? '✓ girada' : '✓ ok') + ` (${frontHow})` : '? NÃO VERIFICADA'} | ${okAll ? '✓' : '✗ ACIMA'}`
+      ` | frente ${frontChecked ? (flipped ? '✓ girada' : '✓ ok') + ` (${frontHow})` : '? NÃO VERIFICADA'}` +
+      `${totOrfaos || totDegenerados || normaisReparadas ? ` | limpos ${totOrfaos} órfãos, ${totDegenerados} degenerados, ${normaisReparadas} normais` : ''} | ${okAll ? '✓' : '✗ ACIMA'}`
     );
-    report.push({ name, file: `roblox-carros/${name}.obj`, kb, parts: parts.length, tris: totalTris, maxPartTris: maxPart, decimatedParts, wheels, frontChecked, flipped, frontHow, fits: okAll, dims: [bx, by, bz].map((n) => +n.toFixed(2)) });
+    report.push({ name, file: `roblox-carros/${name}.obj`, kb, parts: parts.length, tris: totalTris, maxPartTris: maxPart, decimatedParts, wheels, frontChecked, flipped, frontHow, orfaosRemovidos: totOrfaos, degeneradosRemovidos: totDegenerados, normaisReparadas, fits: okAll, dims: [bx, by, bz].map((n) => +n.toFixed(2)) });
   } catch (e) {
     console.log(`ERRO: ${e.message}`);
     report.push({ name, error: e.message });

@@ -20,7 +20,7 @@ individuais exigem crédito aos autores originais (vindos do Sketchfab).
 | `modelos-3d-carros/` | os `.glb` originais + visualizador e jogo em Three.js |
 | `convert-roblox.mjs` | conversor `.glb` → `.obj` |
 | `validate-roblox.mjs` | relê os `.obj` e confere limites e dimensões |
-| `validate-strict.mjs` | validação estrita no nível do texto (índices de face, vértices órfãos) |
+| `validate-strict.mjs` | validação estrita no nível do texto (índices de face, vértices órfãos, normais) |
 | `server.py` | servidor do preview (serve a raiz, bloqueia dotfiles) |
 
 ## Começando
@@ -31,7 +31,7 @@ npm run preview          # sobe o servidor na raiz, porta 8000
 npm run convert          # gera os .obj em roblox-carros/
 npm run check            # as duas validações (recomendado)
 npm run validate         # relê os .obj com o parser e confere geometria
-npm run validate:strict  # confere o texto: índices de face, vértices órfãos
+npm run validate:strict  # confere o texto: índices de face, vértices órfãos, normais
 ```
 
 Com o preview no ar:
@@ -60,9 +60,11 @@ pela aba **Model → Import 3D**, renomeie o `Model`, cole o script em
 
 ### Verificado e não verificado
 
-Os `.obj` passam por validação real: `validate-roblox.mjs` relê cada arquivo com um
-parser de OBJ e confere triângulos por peça, dimensões, base no chão e ausência de
-`NaN`. **Todos os 18 passam.**
+Os `.obj` passam por duas validações reais: `validate-roblox.mjs` relê cada arquivo
+com um parser de OBJ e confere triângulos por peça, dimensões, base no chão e
+ausência de `NaN`; `validate-strict.mjs` lê o texto e pega o que o parser tolera
+(índice de face fora do alcance, vértice órfão, normal de comprimento ≠ 1).
+**Todos os 18 passam nas duas** — 1.349.320 triângulos, maior peça 18.000.
 
 O **script Luau não foi executado** — não há Roblox Studio neste ambiente. Dele foi
 verificada apenas a sintaxe. Os valores de torque e a posição das rodas provavelmente
@@ -87,7 +89,10 @@ nada disso abre em ferramenta comum sem decodificar antes. O conversor:
 6. **Normaliza** para 6 studs, base no chão, centrado.
 7. **Verifica a frente** pelas peças nomeadas e gira 180° quando preciso.
 8. **Decima** só as peças acima de 18.000 triângulos.
-9. **Rejeita** modelos cujas proporções não batem com um carro.
+9. **Compacta e escreve as normais** (`vn`), descartando vértices órfãos,
+   triângulos de área zero e normais nulas — sem `vn` o importador usa `[0,1,0]`
+   e o carro entra sombreado errado.
+10. **Rejeita** modelos cujas proporções não batem com um carro.
 
 Os carros saem **divididos em partes** em vez de fundidos num mesh só: o limite do
 Roblox é por mesh, então aproveitar a divisão original evita decimação agressiva e
