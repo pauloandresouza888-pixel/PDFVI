@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>CINE — render</title>
+<link rel="stylesheet" href="cine.css">
+<style>
+  /* posições relativas para animar via JS */
+  .kicker,.title,.sub,.stat,.diagram,.brandmark{transition:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="photoLayer">
+    <div class="photo" id="photo"></div>
+    <div class="scrim-l" id="scrimL"></div>
+    <div class="scrim-b"></div>
+    <div class="scrim-t"></div>
+    <div class="grain"></div>
+  </div>
+
+  <div class="kicker" id="kicker"></div>
+  <div class="title" id="title"></div>
+  <div class="sub" id="sub"></div>
+  <div class="brandmark" id="brand"><span class="dot"></span><span>Prótese Total · Abeno</span></div>
+  <div class="stat" id="stat"><div class="n"></div><div class="l"></div></div>
+  <div class="diagram" id="diagram"></div>
+
+  <div class="caption"><span id="cap"></span></div>
+
+  <div class="chrome">
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="row"><span id="chapter"></span><span class="t" id="time">00:00 / 20:00</span></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="cine.js"></script>
+</body>
+</html>

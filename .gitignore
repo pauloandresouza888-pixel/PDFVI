@@ -11,3 +11,4 @@ tools/
 # artefatos grandes gerados (ficam no Drive, não no Git)
 aula/video/*.mp4
 aula/videoaula-interativa.html
+aula/cine/video/*.mp4
