@@ -34,9 +34,9 @@ python3 -m http.server 8000
 | 09 | Seleção de dentes | método da cor sobre a pele + linha do sorriso |
 | 10 | Ajuste oclusal | cúspides clicáveis, curvas de Spee/Wilson e regras BULL |
 | 11 | Instalação | protocolo de testes + pasta evidenciadora |
-| 12 | Resumo de bolso | números de prova + autoavaliação |
+| 12 | Resumo de bolso | números de prova + autoavaliação (com encerramento narrado) |
 
-- **Narração em áudio:** 10 blocos (~17 minutos). Capítulos 09, 10 e 11 vêm com transcrição escrita.
+- **Narração em áudio completa:** 15 faixas, **20 minutos**, em todos os 13 capítulos (o 3 e o 10 têm duas partes). Transcrição de cada capítulo no botão “T”.
 - **Modo cinema:** toca a narração e avança sozinho para o próximo capítulo.
 - **Quiz em quase todo capítulo**, com feedback explicando o erro.
 - Atalhos: `←` `→` navegam, `Esc` sai do modo cinema. O progresso fica salvo no navegador.

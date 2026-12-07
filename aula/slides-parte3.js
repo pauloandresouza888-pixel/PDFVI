@@ -7,7 +7,7 @@ export function slides3() {
   {
     id: 'c09', curto: 'Seleção', num: '09', titulo: 'Seleção dos dentes', sub: 'Cor, forma, tamanho, material e provas',
     html: `
-      ${Audio(null, 'Resumo escrito', 'c09')}
+      ${Audio('audio/s09.mp3', 'Seleção dos dentes — 1 min 30 s', 'c09')}
       <span class="tag">Capítulo 4 · Seleção dos dentes</span>
       <h3 class="title">Dentes que combinam com a face — e com a função</h3>
       <p class="lead">Dentes bonitos e com aparência saudável transmitem jovialidade, feminilidade e virilidade. Por isso a seleção tem forte impacto psicológico: não é processo mecânico, exige experiência, observação e conhecimento de cor, estética dentária e harmonia dentofacial. <b>Pode determinar o êxito ou o fracasso da prótese.</b></p>
@@ -55,7 +55,7 @@ export function slides3() {
   {
     id: 'c10', curto: 'Ajuste oclusal', num: '10', titulo: 'Ajuste oclusal', sub: 'Desgaste seletivo, BULL e protrusão',
     html: `
-      ${Audio(null, 'Resumo escrito', 'c10')}
+      ${Audio(['audio/s10a.mp3', 'audio/s10b.mp3'], 'Ajuste oclusal — 2 partes', 'c10')}
       <span class="tag">Capítulo 5 · Ajuste oclusal</span>
       <h3 class="title">Refinar o encaixe até ficar estável</h3>
       <p class="lead">Refinamento da oclusão para eliminar interferências causadas por mudanças de posição dos dentes — muitas vezes aparecem na polimerização da resina, que altera oclusão e DV. Contatos prematuros são lesivos: movimentam a prótese, deformam a fibromucosa, causam trauma, inflamação, dor e reabsorção. Como todos os dentes estão numa <b>base única</b>, busca-se <b>oclusão bilateral em equilíbrio</b>.</p>
@@ -82,7 +82,7 @@ export function slides3() {
   {
     id: 'c11', curto: 'Instalação', num: '11', titulo: 'Instalação', sub: 'Exames, testes e orientações',
     html: `
-      ${Audio(null, 'Resumo escrito', 'c11')}
+      ${Audio('audio/s11.mp3', 'Instalação — 1 min 30 s', 'c11')}
       <span class="tag">Capítulo 5 · Instalação</span>
       <h3 class="title">O tratamento começa aqui</h3>
       <p class="lead">A instalação é a fase de <b>adaptação</b> da prótese sobre os tecidos vivos e se prolonga por todo o período de adaptação. O paciente fica em repouso <b>20–30 minutos</b> para perceber a prótese. Esse período é crítico: pode determinar a <b>aceitação ou rejeição</b>.</p>
@@ -133,7 +133,7 @@ export function slides3() {
   {
     id: 'c12', curto: 'Resumo', num: '12', titulo: 'Resumo de bolso', sub: 'Os números que caem em prova',
     html: `
-      ${Audio(null, 'Resumo — revise em 3 minutos')}
+      ${Audio('audio/s12.mp3', 'Encerramento — revise em 3 minutos', 'c12')}
       <span class="tag">Fechamento</span>
       <h3 class="title">Tudo o que você não pode esquecer</h3>
       <div class="grid3" style="margin:14px 0">
