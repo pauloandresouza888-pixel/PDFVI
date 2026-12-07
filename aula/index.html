@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prótese Total — videoaula interativa | Abeno p. 11–60</title>
+<meta name="description" content="Videoaula interativa de Prótese Total e Prótese Parcial Removível, baseada no Abeno (páginas 11 a 60): sistema estomatognático, exame clínico, moldagens, relações intermaxilares, seleção de dentes, ajuste oclusal e instalação.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="dot">◒</span>
+      <span>Prótese Total<small>videoaula interativa · Abeno</small></span>
+    </div>
+    <div class="topmeta">
+      <span class="chip">📖 p. <b>11–60</b></span>
+      <span class="chip">⏱ <b>≈ 25 min</b> de narração</span>
+      <span class="chip" id="cur-label">Capítulo 1 de 13</span>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="kicker">● Videoaula interativa</span>
+      <h1 style="font-size:clamp(26px,3vw,38px)">Prótese Total:<br>do rebordo ao <em>sorriso</em></h1>
+      <p style="max-width:62ch">As páginas 11 a 60 do Abeno explicadas de forma mastigada, com animações que você controla, quadros comparativos e perguntas de fixação em cada bloco.</p>
+      <div class="flow" style="margin-bottom:10px">
+        <i>Sistema estomatognático</i><i>Exame clínico</i><i>Moldagens</i><i>Relações intermaxilares</i><i>Seleção de dentes</i><i>Ajuste oclusal</i><i>Instalação</i>
+      </div>
+      <p class="src">Baseado em: <b>Prótese Total e Prótese Parcial Removível</b> — Sérgio Russi e João Neudenir Arioli Filho (Abeno), páginas 11 a 60.</p>
+    </div>
+    <div class="heroimg">
+      <img src="assets/capa.jpg" alt="Próteses totais superior e inferior sobre superfície escura">
+      <span class="badge">13 capítulos · animações que você controla</span>
+    </div>
+  </div>
+  <div class="wrap dashwrap" style="margin-top:16px">
+    <div class="panel">
+      <h3 style="margin-bottom:8px">Progresso da aula <span>salvo automaticamente neste navegador</span></h3>
+      <div class="progress"><i id="prog"></i></div>
+      <div class="chapters" id="chapters"></div>
+      <div class="kbhint">Atalhos: <span class="kbd">←</span> <span class="kbd">→</span> para navegar · clique nos capítulos para pular · o áudio de cada capítulo fica no topo do slide.</div>
+    </div>
+  </div>
+</section>
+
+<section class="stage" id="aula">
+  <div class="wrap">
+    <div class="deck">
+      <div class="stagehead">
+        <div class="num" id="head-num">00</div>
+        <div>
+          <h2 id="head-title">Boas-vindas</h2>
+          <small id="head-sub"></small>
+        </div>
+        <div class="pager">
+          <button class="btn ghost" id="cinema" title="Reproduz a narração e avança automaticamente">🎬 Modo cinema</button>
+          <button class="btn ghost" id="prev">← Anterior</button>
+          <button class="btn primary" id="next">Próximo →</button>
+        </div>
+      </div>
+      <div id="deck"></div>
+      <div class="nav-foot">
+        <button class="btn ghost" data-goto="prev">← Anterior</button>
+        <div class="right">
+          <span class="mini" style="align-self:center">Ouça o áudio do capítulo antes de avançar</span>
+          <button class="btn primary" data-goto="next">Próximo →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer style="padding:10px 0 40px;color:#8f8bb5;font-size:12.5px">
+  <div class="wrap" style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap">
+    <span>Videoaula interativa • conteúdo baseado no capítulo de Prótese Total do Abeno</span>
+    <span>Feito para estudo — revise sempre a fonte original</span>
+  </div>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
