@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Prótese Total — videoaula | player</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* ---- fontes locais (para o vídeo e navegador saírem com a tipografia certa) ---- */
+  @font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122;}
+  @font-face{font-family:Inter;src:url(fonts/inter-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-024F;}
+  @font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F;}
+  @font-face{font-family:Fraunces;src:url(fonts/fraunces-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-024F;}
+
+  html,body{height:100%}
+  body{overflow:hidden;background:#0f0d24}
+  /* moldura 16:9 que preenche a tela toda (gravação sai limpa, sem barras) */
+  #aula{padding:0 0 74px;height:100vh;display:flex;align-items:center;justify-content:center}
+  #aula .wrap{max-width:none;width:100%;padding:0;margin:0}
+  #deckWrap{
+    width:100%;height:calc(100vh - 74px);max-height:calc(100vh - 74px);
+    border-radius:0;margin:0;overflow:hidden;background:var(--paper)!important;
+    box-shadow:none;border:none;max-height:none!important;
+    margin:0 auto!important;padding:0;background:#fbfaff;
+  }
+  html{scroll-behavior:auto}
+  #deckWrap .stagehead,#deckWrap .slide{max-width:1330px;margin-left:auto;margin-right:auto;width:100%}
+  /* respiro de 24 px nas laterais (combina com o padding original) */
+  
+  /* escala tipográfica de vídeo: tudo 1.45x maior (legível em telas pequenas) */
+  .pv-inner{zoom:1.45;max-width:1290px;margin:0 auto}
+  .stagehead{padding:14px 26px!important}
+  #deck::-webkit-scrollbar{width:0}
+  #deck{scrollbar-width:none}
+  .nodash .hero,#aula .deck:not(#deckWrap){display:none}
+  /* o áudio comprimido (o som é o do MP4) */
+  #deck .audiopanel{display:none!important}
+  /* barra inferior estilo player de vídeo */
+  #vbar{position:fixed;left:0;right:0;bottom:0;z-index:5;height:74px;box-sizing:border-box;
+    background:#0f0d24;padding:14px 46px 14px;color:#efedf9;font-family:Inter,sans-serif;pointer-events:none;
+    border-top:1px solid rgba(255,255,255,.07)}
+  #vprog{height:4px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-bottom:10px}
+  #vprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5b7a,#e11d48);border-radius:99px}
+  #vrow{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;letter-spacing:.2px}
+  #vchap b{color:#fff;font-weight:600}
+  #vtime{font-variant-numeric:tabular-nums;color:#d6d2ec}
+  /* animações não param com prefers-reduced-motion no modo vídeo */
+  *{animation-play-state:running!important}
+</style>
+</head>
+<body class="nodash">
+
+<section class="stage" id="aula" style="display:block">
+  <div class="wrap">
+    <div class="deck" id="deckWrap">
+      <div class="stagehead">
+        <div class="num" id="head-num">00</div>
+        <div>
+          <h2 id="head-title">Boas-vindas</h2>
+          <small id="head-sub"></small>
+        </div>
+        <div class="pager">
+          <span class="chip" id="chap-chip" style="background:#fff3f5;color:#be123c;border:1px solid #ffd9e0;font-size:12px;padding:6px 11px;border-radius:99px">Capítulo 1 de 13</span>
+        </div>
+      </div>
+      <div id="deck"></div>
+    </div>
+  </div>
+<div id="vbar"><div id="vprog"><i id="vfill"></i></div>
+  <div id="vrow"><span id="vchap"></span><span id="vtime">00:00 / 20:00</span></div></div>
+</section>
+
+<script type="module" src="player.js"></script>
+</body>
+</html>

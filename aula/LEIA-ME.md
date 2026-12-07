@@ -55,3 +55,22 @@ aula/
 ├── assets/capa.jpg     imagem de capa
 └── serve.mjs           servidor local com suporte a Range
 ```
+
+## Vídeo e versão de arquivo único
+
+| Arquivo | O que é |
+|---|---|
+| `video/videoaula-protese-total.mp4` | vídeo de 20 min, 1080p, narração + animações rolando (modo cinema) |
+| `videoaula-interativa.html` | arquivo único autocontido (13 MB): CSS, JS, fontes e os 15 áudios embutidos — abre com duplo clique, funciona offline |
+| `player.html` / `player.js` | player usado para gravar o vídeo (tela cheia, sem painel) |
+| `fonts/` | Inter e Fraunces em woff2 (para o vídeo ter a tipografia certa) |
+
+### Como o vídeo é gerado
+
+```bash
+node tools/render-video.mjs   # grava a tela do player (20 min)
+node tools/mux-video.mjs      # corta por capítulo e sincroniza com o áudio
+node tools/bundle.mjs         # gera o HTML único
+```
+
+Os áudios ficam em `audio/` (s0x.mp3), e o mapa em `audio/manifest.md`.

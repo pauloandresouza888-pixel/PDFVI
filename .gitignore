@@ -8,3 +8,6 @@ ocr/
 t.mjs
 google_drive/
 tools/
+# artefatos grandes gerados (ficam no Drive, não no Git)
+aula/video/*.mp4
+aula/videoaula-interativa.html

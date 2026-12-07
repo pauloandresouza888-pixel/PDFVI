@@ -12,9 +12,10 @@ export const capitulos = [
   { id: 'c06', num: '06', titulo: 'Bases de prova', sub: 'Plano de orientação', audio: 'audio/s06.mp3', min: '1:37', pag: '33–35' },
   { id: 'c07', num: '07', titulo: 'Dimensão vertical', sub: 'Conceitos e métodos', audio: 'audio/s07.mp3', min: '1:35', pag: '35–39' },
   { id: 'c08', num: '08', titulo: 'Relação central', sub: 'O plano horizontal', audio: 'audio/s08.mp3', min: '1:29', pag: '39–42' },
-  { id: 'c09', num: '09', titulo: 'Seleção dos dentes', sub: 'Cor, forma, tamanho e provas', audio: null, min: '—', pag: '43–51' },
-  { id: 'c10', num: '10', titulo: 'Ajuste oclusal', sub: 'Desgaste seletivo e regras', audio: null, min: '—', pag: '53–56' },
-  { id: 'c11', num: '11', titulo: 'Instalação', sub: 'Testes e orientações', audio: null, min: '—', pag: '56–60' },
+  { id: 'c09', num: '09', titulo: 'Seleção dos dentes', sub: 'Cor, forma, tamanho e provas', audio: 'audio/s09.mp3', min: '1:37', pag: '43–51' },
+  { id: 'c10', num: '10', titulo: 'Ajuste oclusal', sub: 'Desgaste seletivo e regras', audio: ['audio/s10a.mp3', 'audio/s10b.mp3'], min: '1:58', pag: '53–56' },
+  { id: 'c11', num: '11', titulo: 'Instalação', sub: 'Testes e orientações', audio: 'audio/s11.mp3', min: '1:43', pag: '56–60' },
+  { id: 'c12', num: '12', titulo: 'Resumo de bolso', sub: 'Os números que caem em prova', audio: 'audio/s12.mp3', min: '1:16', pag: '11–60' },
 ];
 
 /* Transcrições completas das narrações (também usadas na geração do áudio) */
